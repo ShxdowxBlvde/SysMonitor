@@ -6,5 +6,5 @@ class CPUCollector:
     def collect(self) -> CPUInfo:
         
         return CPUInfo(
-            cpu_usage = psutil.cpu_percent(interval=1)
+            cpu_usage = psutil.cpu_percent(interval=None)
             )
