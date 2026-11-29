@@ -1,8 +1,8 @@
-from collectors.cpu_collector import CPUCollector
-from collectors.ram_collector import RAMCollector
-from collectors.gpu_collector import GPUCollector
-from core.models import SystemSnapshot
-from core.exceptions import GPUUnavailableError
+from sysmonitor.collectors.cpu_collector import CPUCollector
+from sysmonitor.collectors.ram_collector import RAMCollector
+from sysmonitor.collectors.gpu_collector import GPUCollector
+from sysmonitor.core.models import SystemSnapshot
+from sysmonitor.core.exceptions import GPUUnavailableError
 from datetime import datetime
 import pynvml as nvml
 import psutil
