@@ -1,0 +1,140 @@
+from unittest.mock import Mock
+
+import pytest
+
+from sysmonitor.core.models import (
+    CPUInfo,
+    RAMInfo,
+    GPUInfo,
+)
+from sysmonitor.core.exceptions import GPUUnavailableError
+from sysmonitor.services.monitoring_service import MonitoringService
+
+@pytest.fixture
+def monitoring_setup():
+    cpu_collector = Mock()
+    ram_collector = Mock()
+    gpu_collector = Mock()
+
+    cpu_collector.collect.return_value = CPUInfo(
+        cpu_usage=25.0
+    )
+
+    ram_collector.collect.return_value = RAMInfo(
+        ram_used=8000,
+        ram_total=16000
+    )
+
+    gpu_collector.collect.return_value = GPUInfo(
+        name="NVIDIA GeForce RTX 5060",
+        gpu_usage=10.0,
+        vram_used=2000,
+        vram_total=8000
+    )
+
+    service = MonitoringService(
+        cpu_collector=cpu_collector,
+        ram_collector=ram_collector,
+        gpu_collector=gpu_collector,
+    )
+
+    return service, cpu_collector, ram_collector, gpu_collector
+
+
+def test_start(monitoring_setup):
+    service, cpu_collector, _, gpu_collector = monitoring_setup
+
+    service.start()
+
+    cpu_collector.start.assert_called_once()
+    gpu_collector.start.assert_called_once()
+
+def test_collect(monitoring_setup):
+    service, cpu_collector, ram_collector, gpu_collector = monitoring_setup
+
+    service.start()
+    snapshot = service.collect()
+    cpu_collector.collect.assert_called_once()
+    ram_collector.collect.assert_called_once()
+    gpu_collector.collect.assert_called_once()
+
+    assert snapshot.cpu.cpu_usage == 25.0
+    assert snapshot.ram.ram_total == 16000
+    assert snapshot.gpu.name == "NVIDIA GeForce RTX 5060"
+    assert snapshot.ram.ram_used == 8000
+    assert snapshot.gpu.gpu_usage == 10.0
+
+def test_gpu_collect_error(monitoring_setup):
+    service, cpu_collector, ram_collector, gpu_collector = monitoring_setup
+
+    gpu_collector.collect.side_effect = GPUUnavailableError(
+        "Тестовая ошибка GPU"
+    )
+
+    service.start()
+    snapshot = service.collect()
+
+    cpu_collector.collect.assert_called_once()
+    ram_collector.collect.assert_called_once()
+    gpu_collector.collect.assert_called_once()
+
+    assert snapshot.gpu is None
+
+    assert snapshot.cpu.cpu_usage == 25.0
+    assert snapshot.ram.ram_used == 8000
+    assert snapshot.ram.ram_total == 16000
+
+
+def test_gpu_start_error(monitoring_setup):
+    service, cpu_collector, ram_collector, gpu_collector = monitoring_setup
+
+    gpu_collector.start.side_effect = GPUUnavailableError(
+        "Видеокарта не найдена"
+    )
+
+    service.start()
+    snapshot = service.collect()
+
+    cpu_collector.collect.assert_called_once()
+    ram_collector.collect.assert_called_once()
+    gpu_collector.collect.assert_not_called()
+    
+    assert snapshot.gpu is None
+    
+    assert snapshot.cpu.cpu_usage == 25.0
+    assert snapshot.ram.ram_used == 8000
+    assert snapshot.ram.ram_total == 16000
+
+def test_gpu_disconnect_during_work(monitoring_setup):
+    service, cpu_collector, ram_collector, gpu_collector = monitoring_setup
+
+    valid_gpu_info = gpu_collector.collect.return_value
+    gpu_collector.collect.side_effect = [
+        valid_gpu_info,
+        GPUUnavailableError(
+            "Видеокарта отключилась во время работы"
+        )
+    ]
+    service.start()
+
+    snapshot1 = service.collect()
+    assert snapshot1.gpu == valid_gpu_info
+    assert snapshot1.cpu.cpu_usage == 25.0
+    assert snapshot1.ram.ram_used == 8000
+    assert snapshot1.ram.ram_total == 16000
+
+    snapshot2 = service.collect()
+    assert snapshot2.gpu is None
+    assert snapshot2.cpu.cpu_usage == 25.0
+    assert snapshot2.ram.ram_used == 8000
+    assert snapshot2.ram.ram_total == 16000
+
+    snapshot3 = service.collect()
+    assert snapshot3.gpu is None
+    assert snapshot3.cpu.cpu_usage == 25.0
+    assert snapshot3.ram.ram_used == 8000
+    assert snapshot3.ram.ram_total == 16000
+
+    assert gpu_collector.collect.call_count == 2
+    assert ram_collector.collect.call_count == 3
+    assert cpu_collector.collect.call_count == 3

@@ -33,10 +33,15 @@ class MonitoringService:
     def collect(self) -> SystemSnapshot:
         cpu = self.cpu_collector.collect()
         ram = self.ram_collector.collect()
+
+        gpu = None 
+
         if self._gpu_available:
-            gpu = self.gpu_collector.collect()
-        else:
-            gpu = None
+            try:
+                gpu = self.gpu_collector.collect()
+            except GPUUnavailableError as error:
+                print(f"GPU стала недоступна: {error}")
+                self._gpu_available = False
 
         return SystemSnapshot(
             timestamp=datetime.now(),
