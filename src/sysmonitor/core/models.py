@@ -22,9 +22,19 @@ class GPUInfo:
     vram_total: int
 
 @dataclass
+class DiskInfo:
+    device: str
+    mountpoint: str
+    total: int
+    used: int
+    free: int
+    percent: float
+
+@dataclass
 class SystemSnapshot:
     timestamp: datetime
     cpu: CPUInfo
     ram: RAMInfo
+    disks: list[DiskInfo]
     gpu: GPUInfo | None
     

@@ -5,6 +5,7 @@ import pytest
 from sysmonitor.core.models import (
     CPUInfo,
     RAMInfo,
+    DiskInfo,
     GPUInfo,
 )
 from sysmonitor.core.exceptions import GPUUnavailableError
@@ -14,6 +15,7 @@ from sysmonitor.services.monitoring_service import MonitoringService
 def monitoring_setup():
     cpu_collector = Mock()
     ram_collector = Mock()
+    disk_collector = Mock()
     gpu_collector = Mock()
 
     cpu_collector.collect.return_value = CPUInfo(
@@ -24,6 +26,16 @@ def monitoring_setup():
         ram_used=8000,
         ram_total=16000
     )
+    disk_collector.collect.return_value = [
+        DiskInfo(
+            device="C:\\",
+            mountpoint="C:\\",
+            total=500000,
+            used=250000,
+            free=250000,
+            percent=50.0,
+        )
+    ]
 
     gpu_collector.collect.return_value = GPUInfo(
         name="NVIDIA GeForce RTX 5060",
@@ -35,14 +47,15 @@ def monitoring_setup():
     service = MonitoringService(
         cpu_collector=cpu_collector,
         ram_collector=ram_collector,
+        disk_collector=disk_collector,
         gpu_collector=gpu_collector,
     )
 
-    return service, cpu_collector, ram_collector, gpu_collector
+    return service, cpu_collector, ram_collector, disk_collector, gpu_collector
 
 
 def test_start(monitoring_setup):
-    service, cpu_collector, _, gpu_collector = monitoring_setup
+    service, cpu_collector, _, _, gpu_collector = monitoring_setup
 
     service.start()
 
@@ -50,22 +63,24 @@ def test_start(monitoring_setup):
     gpu_collector.start.assert_called_once()
 
 def test_collect(monitoring_setup):
-    service, cpu_collector, ram_collector, gpu_collector = monitoring_setup
+    service, cpu_collector, ram_collector, disk_collector, gpu_collector = monitoring_setup
 
     service.start()
     snapshot = service.collect()
     cpu_collector.collect.assert_called_once()
     ram_collector.collect.assert_called_once()
+    disk_collector.collect.assert_called_once()
     gpu_collector.collect.assert_called_once()
 
     assert snapshot.cpu.cpu_usage == 25.0
     assert snapshot.ram.ram_total == 16000
+    assert snapshot.disks == disk_collector.collect.return_value
     assert snapshot.gpu.name == "NVIDIA GeForce RTX 5060"
     assert snapshot.ram.ram_used == 8000
     assert snapshot.gpu.gpu_usage == 10.0
 
 def test_gpu_collect_error(monitoring_setup):
-    service, cpu_collector, ram_collector, gpu_collector = monitoring_setup
+    service, cpu_collector, ram_collector, disk_collector, gpu_collector = monitoring_setup
 
     gpu_collector.collect.side_effect = GPUUnavailableError(
         "Тестовая ошибка GPU"
@@ -86,7 +101,7 @@ def test_gpu_collect_error(monitoring_setup):
 
 
 def test_gpu_start_error(monitoring_setup):
-    service, cpu_collector, ram_collector, gpu_collector = monitoring_setup
+    service, cpu_collector, ram_collector, disk_collector, gpu_collector = monitoring_setup
 
     gpu_collector.start.side_effect = GPUUnavailableError(
         "Видеокарта не найдена"
@@ -106,7 +121,7 @@ def test_gpu_start_error(monitoring_setup):
     assert snapshot.ram.ram_total == 16000
 
 def test_gpu_disconnect_during_work(monitoring_setup):
-    service, cpu_collector, ram_collector, gpu_collector = monitoring_setup
+    service, cpu_collector, ram_collector, disk_collector, gpu_collector = monitoring_setup
 
     valid_gpu_info = gpu_collector.collect.return_value
     gpu_collector.collect.side_effect = [
@@ -137,4 +152,13 @@ def test_gpu_disconnect_during_work(monitoring_setup):
 
     assert gpu_collector.collect.call_count == 2
     assert ram_collector.collect.call_count == 3
+    assert disk_collector.collect.call_count == 3
     assert cpu_collector.collect.call_count == 3
+
+def test_stop(monitoring_setup):
+    service, _, _, _, gpu_collector = monitoring_setup
+
+    service.start()
+    service.stop()
+
+    gpu_collector.stop.assert_called_once()

@@ -1,6 +1,7 @@
 from sysmonitor.collectors.cpu_collector import CPUCollector
 from sysmonitor.collectors.ram_collector import RAMCollector
 from sysmonitor.collectors.gpu_collector import GPUCollector
+from sysmonitor.collectors.disk_collector import DiskCollector
 from sysmonitor.core.models import SystemSnapshot
 from sysmonitor.core.exceptions import GPUUnavailableError
 from datetime import datetime
@@ -14,10 +15,13 @@ class MonitoringService:
         cpu_collector: CPUCollector,
         ram_collector: RAMCollector,
         gpu_collector: GPUCollector,
+        disk_collector: DiskCollector,
+
     ) -> None:
         self.cpu_collector = cpu_collector
         self.ram_collector = ram_collector
         self.gpu_collector = gpu_collector
+        self.disk_collector = disk_collector
         self._gpu_available = False
 
     def start(self) -> None:
@@ -33,6 +37,7 @@ class MonitoringService:
     def collect(self) -> SystemSnapshot:
         cpu = self.cpu_collector.collect()
         ram = self.ram_collector.collect()
+        disks = self.disk_collector.collect()
 
         gpu = None 
 
@@ -47,8 +52,9 @@ class MonitoringService:
             timestamp=datetime.now(),
             cpu=cpu,
             ram=ram,
+            disks=disks,
             gpu=gpu,
         )
 
-    def stop(self):
+    def stop(self) -> None:
         self.gpu_collector.stop()
