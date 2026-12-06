@@ -1,11 +1,13 @@
-from sysmonitor.core.interfaces import Collector
-from sysmonitor.core.models import GPUInfo
 import pynvml as nvml
+
 from sysmonitor.core.exceptions import GPUUnavailableError
+from sysmonitor.core.models import GPUInfo
+from typing import Any
+
 
 class GPUCollector:
     def __init__(self) -> None:
-        self._handle = None
+        self._handle: Any | None = None
         self._initialized = False
 
     def start(self) -> None:
@@ -30,7 +32,7 @@ class GPUCollector:
 
         if not self._initialized or self._handle is None:
             raise GPUUnavailableError("GPUCollector не инициализирован")
-        
+
         try:
             name = nvml.nvmlDeviceGetName(self._handle)
             gpu_util = nvml.nvmlDeviceGetUtilizationRates(self._handle)
@@ -45,7 +47,6 @@ class GPUCollector:
             raise GPUUnavailableError(
                 f"Не удалось получить данные GPU: {error}"
             ) from error
-
 
     def stop(self) -> None:
         """Завершает работу с NVML"""

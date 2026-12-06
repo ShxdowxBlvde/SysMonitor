@@ -2,7 +2,8 @@ import sys
 
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow
 
-def run():
+
+def run() -> None:
     app = QApplication(sys.argv)
     window = QMainWindow()
     window.setWindowTitle("SysMonitor")
