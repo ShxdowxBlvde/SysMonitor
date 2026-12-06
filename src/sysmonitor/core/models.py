@@ -1,12 +1,13 @@
-from datetime import datetime
 from dataclasses import dataclass
-
+from datetime import datetime
 
 
 @dataclass
 class CPUInfo:
     """Информация о процессоре"""
+
     cpu_usage: float
+
 
 @dataclass
 class CPUStaticInfo:
@@ -17,11 +18,14 @@ class CPUStaticInfo:
     max_frequency: float | None
     l3_cache: int | None
 
+
 @dataclass
 class RAMInfo:
     """Информация о RAM"""
+
     ram_used: int
     ram_total: int
+
 
 @dataclass
 class RAMModuleInfo:
@@ -31,9 +35,11 @@ class RAMModuleInfo:
     manufacturer: str | None
     part_number: str | None
 
+
 @dataclass
 class RAMStaticInfo:
     modules: list[RAMModuleInfo]
+
 
 @dataclass
 class GPUInfo:
@@ -41,6 +47,7 @@ class GPUInfo:
     gpu_usage: float
     vram_used: int
     vram_total: int
+
 
 @dataclass
 class DiskInfo:
@@ -51,6 +58,7 @@ class DiskInfo:
     free: int
     percent: float
 
+
 @dataclass
 class SystemSnapshot:
     timestamp: datetime
@@ -60,4 +68,3 @@ class SystemSnapshot:
     ram_static: RAMStaticInfo
     disks: list[DiskInfo]
     gpu: GPUInfo | None
-    

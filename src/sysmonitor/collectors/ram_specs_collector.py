@@ -1,9 +1,8 @@
-
 import json
 import subprocess
 
 from sysmonitor.core.exceptions import CollectorError
-from sysmonitor.core.models import RAMStaticInfo, RAMModuleInfo
+from sysmonitor.core.models import RAMModuleInfo, RAMStaticInfo
 
 
 class RAMSpecsCollector:
@@ -36,9 +35,7 @@ class RAMSpecsCollector:
         try:
             data = json.loads(result.stdout)
         except json.JSONDecodeError as error:
-            raise CollectorError(
-                "Не удалось обработать данные RAM"
-            ) from error
+            raise CollectorError("Не удалось обработать данные RAM") from error
 
         if not data:
             return RAMStaticInfo(modules=[])

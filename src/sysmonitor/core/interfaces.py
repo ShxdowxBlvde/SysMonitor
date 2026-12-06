@@ -1,8 +1,7 @@
 from typing import Protocol, TypeVar
 
+T_co = TypeVar("T_co", covariant=True)
 
-T = TypeVar("T")
 
-class Collector(Protocol[T]):
-    def collect(self) -> T: ...
-
+class Collector(Protocol[T_co]):
+    def collect(self) -> T_co: ...

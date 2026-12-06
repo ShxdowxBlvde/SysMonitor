@@ -1,6 +1,7 @@
-from sysmonitor.core.interfaces import Collector
-from sysmonitor.core.models import RAMInfo
 import psutil
+
+from sysmonitor.core.models import RAMInfo
+
 
 class RAMCollector:
     def collect(self) -> RAMInfo:

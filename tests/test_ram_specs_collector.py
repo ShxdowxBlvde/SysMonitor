@@ -1,4 +1,3 @@
-
 import json
 import subprocess
 from unittest.mock import Mock, patch
@@ -7,24 +6,29 @@ import pytest
 
 from sysmonitor.collectors.ram_specs_collector import RAMSpecsCollector
 from sysmonitor.core.exceptions import CollectorError
-from sysmonitor.core.models import RAMStaticInfo, RAMModuleInfo
+from sysmonitor.core.models import RAMStaticInfo
 
 
 @pytest.fixture
-def collector():
+def collector() -> RAMSpecsCollector:
     return RAMSpecsCollector()
 
 
 @patch("sysmonitor.collectors.ram_specs_collector.subprocess.run")
-def test_collect_single_module(mock_run, collector):
+def test_collect_single_module(
+    mock_run: Mock,
+    collector: RAMSpecsCollector,
+) -> None:
     mock_run.return_value = Mock(
-        stdout=json.dumps({
-            "Capacity": 8 * 1024**3,
-            "Speed": 3200,
-            "ConfiguredClockSpeed": 3200,
-            "Manufacturer": "Kingston",
-            "PartNumber": "KF3200C16D4/8GX",
-        })
+        stdout=json.dumps(
+            {
+                "Capacity": 8 * 1024**3,
+                "Speed": 3200,
+                "ConfiguredClockSpeed": 3200,
+                "Manufacturer": "Kingston",
+                "PartNumber": "KF3200C16D4/8GX",
+            }
+        )
     )
 
     result = collector.collect()
@@ -42,24 +46,29 @@ def test_collect_single_module(mock_run, collector):
 
 
 @patch("sysmonitor.collectors.ram_specs_collector.subprocess.run")
-def test_collect_multiple_modules(mock_run, collector):
+def test_collect_multiple_modules(
+    mock_run: Mock,
+    collector: RAMSpecsCollector,
+) -> None:
     mock_run.return_value = Mock(
-        stdout=json.dumps([
-            {
-                "Capacity": 8 * 1024**3,
-                "Speed": 3200,
-                "ConfiguredClockSpeed": 3200,
-                "Manufacturer": "Kingston",
-                "PartNumber": "KF3200C16D4/8GX",
-            },
-            {
-                "Capacity": 8 * 1024**3,
-                "Speed": 3200,
-                "ConfiguredClockSpeed": 3200,
-                "Manufacturer": "Kingston",
-                "PartNumber": "KF3200C16D4/8GX",
-            },
-        ])
+        stdout=json.dumps(
+            [
+                {
+                    "Capacity": 8 * 1024**3,
+                    "Speed": 3200,
+                    "ConfiguredClockSpeed": 3200,
+                    "Manufacturer": "Kingston",
+                    "PartNumber": "KF3200C16D4/8GX",
+                },
+                {
+                    "Capacity": 8 * 1024**3,
+                    "Speed": 3200,
+                    "ConfiguredClockSpeed": 3200,
+                    "Manufacturer": "Kingston",
+                    "PartNumber": "KF3200C16D4/8GX",
+                },
+            ]
+        )
     )
 
     result = collector.collect()
@@ -70,8 +79,12 @@ def test_collect_multiple_modules(mock_run, collector):
     assert result.modules[0].manufacturer == "Kingston"
     assert result.modules[1].manufacturer == "Kingston"
 
+
 @patch("sysmonitor.collectors.ram_specs_collector.subprocess.run")
-def test_collect_empty_result(mock_run, collector):
+def test_collect_empty_result(
+    mock_run: Mock,
+    collector: RAMSpecsCollector,
+) -> None:
     mock_run.return_value = Mock(stdout="")
 
     result = collector.collect()
@@ -80,14 +93,18 @@ def test_collect_empty_result(mock_run, collector):
     assert result.modules == []
 
 
-
 @patch("sysmonitor.collectors.ram_specs_collector.subprocess.run")
-def test_collect_missing_optional_fields(mock_run, collector):
+def test_collect_missing_optional_fields(
+    mock_run: Mock,
+    collector: RAMSpecsCollector,
+) -> None:
     mock_run.return_value = Mock(
-        stdout=json.dumps({
-            "Capacity": 8 * 1024**3,
-            "Speed": 3200,
-        })
+        stdout=json.dumps(
+            {
+                "Capacity": 8 * 1024**3,
+                "Speed": 3200,
+            }
+        )
     )
 
     result = collector.collect()
@@ -103,8 +120,12 @@ def test_collect_missing_optional_fields(mock_run, collector):
     assert module.manufacturer is None
     assert module.part_number is None
 
+
 @patch("sysmonitor.collectors.ram_specs_collector.subprocess.run")
-def test_collect_powershell_error(mock_run, collector):
+def test_collect_powershell_error(
+    mock_run: Mock,
+    collector: RAMSpecsCollector,
+) -> None:
     mock_run.side_effect = subprocess.CalledProcessError(
         returncode=1,
         cmd="powershell.exe",
@@ -115,7 +136,10 @@ def test_collect_powershell_error(mock_run, collector):
 
 
 @patch("sysmonitor.collectors.ram_specs_collector.subprocess.run")
-def test_collect_invalid_json(mock_run, collector):
+def test_collect_invalid_json(
+    mock_run: Mock,
+    collector: RAMSpecsCollector,
+) -> None:
     mock_run.return_value = Mock(stdout="not valid json")
 
     with pytest.raises(CollectorError):
@@ -131,7 +155,11 @@ def test_collect_invalid_json(mock_run, collector):
     ],
 )
 @patch("sysmonitor.collectors.ram_specs_collector.subprocess.run")
-def test_collect_invalid_data(mock_run, collector, stdout):
+def test_collect_invalid_data(
+    mock_run: Mock,
+    collector: RAMSpecsCollector,
+    stdout: str,
+) -> None:
     mock_run.return_value = Mock(stdout=stdout)
 
     with pytest.raises(CollectorError):
@@ -139,10 +167,11 @@ def test_collect_invalid_data(mock_run, collector, stdout):
 
 
 @patch("sysmonitor.collectors.ram_specs_collector.subprocess.run")
-def test_collect_missing_capacity(mock_run, collector):
-    mock_run.return_value = Mock(
-        stdout='{"Speed": 3200, "Manufacturer": "Kingston"}'
-    )
+def test_collect_missing_capacity(
+    mock_run: Mock,
+    collector: RAMSpecsCollector,
+) -> None:
+    mock_run.return_value = Mock(stdout='{"Speed": 3200, "Manufacturer": "Kingston"}')
 
     with pytest.raises(CollectorError):
         collector.collect()

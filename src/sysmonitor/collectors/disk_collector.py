@@ -1,29 +1,32 @@
 import psutil
+
 from sysmonitor.core.models import DiskInfo
 
+
 class DiskCollector:
-
     def collect(self) -> list[DiskInfo]:
+        try:
+            partitions = psutil.disk_partitions()
+        except OSError:
+            return []
 
-        partitions = psutil.disk_partitions()
-        disks: list[DiskInfo] = []
+        disks = []
+
         for partition in partitions:
             try:
-                disk_usage = psutil.disk_usage(partition.mountpoint)
-                disk_info = DiskInfo(
-                    device=partition.device,
-                    mountpoint=partition.mountpoint,
-                    total=disk_usage.total // (1024 ** 2),
-                    used=disk_usage.used // (1024 ** 2),
-                    free=disk_usage.free // (1024 ** 2),
-                    percent=disk_usage.percent,
-                )
-        
-                disks.append(disk_info)
-
+                usage = psutil.disk_usage(partition.mountpoint)
             except (PermissionError, OSError):
                 continue
+
+            disks.append(
+                DiskInfo(
+                    device=partition.device,
+                    mountpoint=partition.mountpoint,
+                    total=usage.total // (1024**2),
+                    used=usage.used // (1024**2),
+                    free=usage.free // (1024**2),
+                    percent=usage.percent,
+                )
+            )
+
         return disks
-
-
-        
