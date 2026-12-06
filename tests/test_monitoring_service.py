@@ -7,25 +7,58 @@ from sysmonitor.core.models import (
     RAMInfo,
     DiskInfo,
     GPUInfo,
+    CPUStaticInfo,
+    RAMStaticInfo,
+    RAMModuleInfo,
 )
 from sysmonitor.core.exceptions import GPUUnavailableError
 from sysmonitor.services.monitoring_service import MonitoringService
+from sysmonitor.collectors.cpu_specs_collector import CPUSpecsCollector
 
 @pytest.fixture
 def monitoring_setup():
     cpu_collector = Mock()
+    cpu_specs_collector = Mock()
     ram_collector = Mock()
+    ram_specs_collector = Mock()
     disk_collector = Mock()
     gpu_collector = Mock()
 
     cpu_collector.collect.return_value = CPUInfo(
         cpu_usage=25.0
     )
+    cpu_specs_collector.collect.return_value = CPUStaticInfo(
+        name="AMD Ryzen 5 5600X",
+        physical_cores=6,
+        logical_cores=12,
+        min_frequency=None,
+        max_frequency=3701.0,
+        l3_cache=None,
+    )
 
     ram_collector.collect.return_value = RAMInfo(
         ram_used=8000,
         ram_total=16000
     )
+
+    ram_specs_collector.collect.return_value = RAMStaticInfo(
+    modules=[
+        RAMModuleInfo(
+            capacity=8 * 1024**3,
+            speed=3200,
+            configured_speed=3200,
+            manufacturer="Kingston",
+            part_number="KF3200C16D4/8GX",
+        ),
+        RAMModuleInfo(
+            capacity=8 * 1024**3,
+            speed=3200,
+            configured_speed=3200,
+            manufacturer="Kingston",
+            part_number="KF3200C16D4/8GX",
+        ),
+    ]
+)
     disk_collector.collect.return_value = [
         DiskInfo(
             device="C:\\",
@@ -46,41 +79,58 @@ def monitoring_setup():
 
     service = MonitoringService(
         cpu_collector=cpu_collector,
+        cpu_specs_collector=cpu_specs_collector,
         ram_collector=ram_collector,
+        ram_specs_collector=ram_specs_collector,
         disk_collector=disk_collector,
         gpu_collector=gpu_collector,
     )
 
-    return service, cpu_collector, ram_collector, disk_collector, gpu_collector
+    return service, cpu_collector, cpu_specs_collector, ram_collector, ram_specs_collector, disk_collector, gpu_collector
 
 
 def test_start(monitoring_setup):
-    service, cpu_collector, _, _, gpu_collector = monitoring_setup
+    service, cpu_collector, cpu_specs_collector, _, ram_specs_collector, _, gpu_collector = monitoring_setup
 
     service.start()
 
     cpu_collector.start.assert_called_once()
+    cpu_specs_collector.collect.assert_called_once()
+    ram_specs_collector.collect.assert_called_once()
     gpu_collector.start.assert_called_once()
+    
 
 def test_collect(monitoring_setup):
-    service, cpu_collector, ram_collector, disk_collector, gpu_collector = monitoring_setup
+    service, cpu_collector, cpu_specs_collector, ram_collector, ram_specs_collector, disk_collector, gpu_collector = monitoring_setup
 
     service.start()
     snapshot = service.collect()
     cpu_collector.collect.assert_called_once()
+    cpu_specs_collector.collect.assert_called_once()
     ram_collector.collect.assert_called_once()
+    ram_specs_collector.collect.assert_called_once()
     disk_collector.collect.assert_called_once()
     gpu_collector.collect.assert_called_once()
 
     assert snapshot.cpu.cpu_usage == 25.0
+    assert snapshot.cpu_static.name == "AMD Ryzen 5 5600X"
+    assert snapshot.cpu_static.physical_cores == 6
+    assert snapshot.cpu_static.logical_cores == 12
     assert snapshot.ram.ram_total == 16000
     assert snapshot.disks == disk_collector.collect.return_value
     assert snapshot.gpu.name == "NVIDIA GeForce RTX 5060"
     assert snapshot.ram.ram_used == 8000
     assert snapshot.gpu.gpu_usage == 10.0
+    assert len(snapshot.ram_static.modules) == 2
+    assert snapshot.ram_static.modules[0].speed == 3200
+    assert snapshot.ram_static.modules[0].capacity == 8 * 1024**3
+    assert snapshot.ram_static.modules[0].manufacturer == "Kingston"
+    assert snapshot.ram_static.modules[1].part_number == "KF3200C16D4/8GX"
+
+
 
 def test_gpu_collect_error(monitoring_setup):
-    service, cpu_collector, ram_collector, disk_collector, gpu_collector = monitoring_setup
+    service, cpu_collector, _, ram_collector, _, disk_collector, gpu_collector = monitoring_setup
 
     gpu_collector.collect.side_effect = GPUUnavailableError(
         "Тестовая ошибка GPU"
@@ -101,7 +151,7 @@ def test_gpu_collect_error(monitoring_setup):
 
 
 def test_gpu_start_error(monitoring_setup):
-    service, cpu_collector, ram_collector, disk_collector, gpu_collector = monitoring_setup
+    service, cpu_collector, _, ram_collector, _, disk_collector, gpu_collector = monitoring_setup
 
     gpu_collector.start.side_effect = GPUUnavailableError(
         "Видеокарта не найдена"
@@ -121,7 +171,7 @@ def test_gpu_start_error(monitoring_setup):
     assert snapshot.ram.ram_total == 16000
 
 def test_gpu_disconnect_during_work(monitoring_setup):
-    service, cpu_collector, ram_collector, disk_collector, gpu_collector = monitoring_setup
+    service, cpu_collector, _, ram_collector, _, disk_collector, gpu_collector = monitoring_setup
 
     valid_gpu_info = gpu_collector.collect.return_value
     gpu_collector.collect.side_effect = [
@@ -156,9 +206,48 @@ def test_gpu_disconnect_during_work(monitoring_setup):
     assert cpu_collector.collect.call_count == 3
 
 def test_stop(monitoring_setup):
-    service, _, _, _, gpu_collector = monitoring_setup
+    service, _, _, _, _, _, gpu_collector = monitoring_setup
 
     service.start()
     service.stop()
 
     gpu_collector.stop.assert_called_once()
+
+def test_cpu_specs_collected_only_once(monitoring_setup):
+    (
+        service,
+        cpu_collector,
+        cpu_specs_collector,
+        ram_collector,
+        ram_specs_collector,
+        disk_collector,
+        gpu_collector,
+        
+    ) = monitoring_setup
+
+    service.start()
+
+    service.collect()
+    service.collect()
+    service.collect()
+
+    cpu_specs_collector.collect.assert_called_once()
+
+def test_ram_specs_collected_only_once(monitoring_setup):
+    (
+        service,
+        _,
+        _,
+        _,
+        ram_specs_collector,
+        _,
+        _,
+    ) = monitoring_setup
+
+    service.start()
+
+    service.collect()
+    service.collect()
+    service.collect()
+
+    ram_specs_collector.collect.assert_called_once()
