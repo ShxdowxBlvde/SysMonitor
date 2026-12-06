@@ -5,7 +5,7 @@ from sysmonitor.collectors.disk_collector import DiskCollector
 from sysmonitor.collectors.cpu_specs_collector import CPUSpecsCollector
 from sysmonitor.collectors.ram_specs_collector import RAMSpecsCollector
 from sysmonitor.core.models import SystemSnapshot
-from sysmonitor.core.exceptions import GPUUnavailableError
+from sysmonitor.core.exceptions import GPUUnavailableError, CollectorError
 from sysmonitor.core.models import CPUStaticInfo, RAMStaticInfo
 from datetime import datetime
 import pynvml as nvml
@@ -31,13 +31,22 @@ class MonitoringService:
         self.disk_collector = disk_collector
 
         self._gpu_available = False
-        self._cpu_static_info: CPUStaticInfo | None
-        self._ram_static_info: RAMStaticInfo | None
+        self._cpu_static_info: CPUStaticInfo | None = None
+        self._ram_static_info: RAMStaticInfo | None = None
 
     def start(self) -> None:
+        self._gpu_available = False
+
         self.cpu_collector.start()
         self._cpu_static_info = self.cpu_specs_collector.collect()
-        self._ram_static_info = self.ram_specs_collector.collect()
+
+        try:
+            self._ram_static_info = self.ram_specs_collector.collect()
+
+        except CollectorError as error:
+            print(f"Не удалось получить характеристики RAM: {error}")
+            self._ram_static_info = RAMStaticInfo(modules=[])
+  
 
         try:
             self.gpu_collector.start()
@@ -74,3 +83,4 @@ class MonitoringService:
 
     def stop(self) -> None:
         self.gpu_collector.stop()
+        self._gpu_available = False

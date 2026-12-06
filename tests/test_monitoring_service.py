@@ -251,3 +251,4 @@ def test_ram_specs_collected_only_once(monitoring_setup):
     service.collect()
 
     ram_specs_collector.collect.assert_called_once()
+

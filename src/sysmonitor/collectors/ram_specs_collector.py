@@ -1,12 +1,13 @@
+
 import json
 import subprocess
 
-from sysmonitor.core.models import RAMStaticInfo, RAMModuleInfo
 from sysmonitor.core.exceptions import CollectorError
+from sysmonitor.core.models import RAMStaticInfo, RAMModuleInfo
 
 
 class RAMSpecsCollector:
-    """Сбор статических характеристик оперативной памяти"""
+    """Сбор статических характеристик оперативной памяти."""
 
     def collect(self) -> RAMStaticInfo:
         command = (
@@ -29,6 +30,9 @@ class RAMSpecsCollector:
                 f"Не удалось получить характеристики RAM: {error}"
             ) from error
 
+        if not result.stdout.strip():
+            return RAMStaticInfo(modules=[])
+
         try:
             data = json.loads(result.stdout)
         except json.JSONDecodeError as error:
@@ -42,17 +46,32 @@ class RAMSpecsCollector:
         if isinstance(data, dict):
             data = [data]
 
+        if not isinstance(data, list):
+            raise CollectorError("Некорректный формат данных RAM")
+
         modules = []
 
-        for item in data:
-            modules.append(
-                RAMModuleInfo(
-                    capacity=int(item["Capacity"]),
-                    speed=item.get("Speed") or None,
-                    configured_speed=item.get("ConfiguredClockSpeed") or None,
-                    manufacturer=item.get("Manufacturer") or None,
-                    part_number=item.get("PartNumber") or None,
+        try:
+            for item in data:
+                if not isinstance(item, dict):
+                    raise CollectorError("Некорректный формат модуля RAM")
+
+                modules.append(
+                    RAMModuleInfo(
+                        capacity=int(item["Capacity"]),
+                        speed=int(item["Speed"]) if item.get("Speed") else None,
+                        configured_speed=(
+                            int(item["ConfiguredClockSpeed"])
+                            if item.get("ConfiguredClockSpeed")
+                            else None
+                        ),
+                        manufacturer=item.get("Manufacturer") or None,
+                        part_number=item.get("PartNumber") or None,
+                    )
                 )
-            )
+        except (KeyError, TypeError, ValueError) as error:
+            raise CollectorError(
+                "Не удалось обработать характеристики модуля RAM"
+            ) from error
 
         return RAMStaticInfo(modules=modules)
