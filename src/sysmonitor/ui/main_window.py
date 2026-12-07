@@ -1,0 +1,186 @@
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+
+class MainWindow(QMainWindow):
+    """Главное окно приложения SysMonitor."""
+
+    def __init__(self) -> None:
+        super().__init__()
+
+        self.setWindowTitle("SysMonitor")
+        self.setMinimumSize(1000, 650)
+        self.resize(1280, 800)
+
+        self._navigation_buttons: dict[str, QPushButton] = {}
+        self._pages: dict[str, QWidget] = {}
+
+        self._page_names: dict[str, str] = {
+            "dashboard": "Dashboard",
+            "cpu": "CPU",
+            "gpu": "GPU",
+            "ram": "RAM",
+            "disks": "Disks",
+            "history": "History",
+            "settings": "Settings",
+        }
+
+        self._setup_ui()
+
+    def _setup_ui(self) -> None:
+        """Создаёт основную структуру главного окна."""
+
+        central_widget = QWidget()
+        central_widget.setObjectName("MainContainer")
+        self.setCentralWidget(central_widget)
+
+        main_layout = QHBoxLayout(central_widget)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
+
+        sidebar = self._create_sidebar()
+        content = self._create_content_area()
+
+        main_layout.addWidget(sidebar)
+        main_layout.addWidget(content, stretch=1)
+
+        self._switch_page("dashboard")
+
+    def _create_sidebar(self) -> QWidget:
+        """Создаёт боковую панель навигации."""
+
+        sidebar = QWidget()
+        sidebar.setObjectName("Sidebar")
+        sidebar.setFixedWidth(220)
+
+        layout = QVBoxLayout(sidebar)
+        layout.setContentsMargins(16, 24, 16, 20)
+        layout.setSpacing(8)
+
+        logo = QLabel("SysMonitor")
+        logo.setStyleSheet(
+            "font-size: 19pt; font-weight: bold; "
+            "color: #E5E7EB; padding: 0 8px;"
+        )
+
+        subtitle = QLabel("SYSTEM MONITOR")
+        subtitle.setObjectName("SecondaryText")
+        subtitle.setStyleSheet("font-size: 8pt; padding: 0 8px;")
+
+        navigation_label = QLabel("NAVIGATION")
+        navigation_label.setObjectName("SecondaryText")
+        navigation_label.setStyleSheet(
+            "font-size: 8pt; font-weight: bold; "
+            "padding: 20px 8px 8px;"
+        )
+
+        layout.addWidget(logo)
+        layout.addWidget(subtitle)
+        layout.addWidget(navigation_label)
+
+        for page_key, page_name in self._page_names.items():
+            button = QPushButton(page_name)
+            button.setObjectName("NavButton")
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setFixedHeight(42)
+
+            button.clicked.connect(
+                lambda checked=False, key=page_key: self._switch_page(key)
+            )
+
+            self._navigation_buttons[page_key] = button
+            layout.addWidget(button)
+
+        layout.addStretch()
+
+        footer = QLabel("SysMonitor v0.1.0")
+        footer.setObjectName("SecondaryText")
+        footer.setStyleSheet("font-size: 8pt; padding: 8px;")
+
+        layout.addWidget(footer)
+
+        return sidebar
+
+    def _create_content_area(self) -> QWidget:
+        """Создаёт центральную область главного окна."""
+
+        content = QWidget()
+        content.setObjectName("ContentArea")
+
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(30, 26, 30, 26)
+        layout.setSpacing(20)
+
+        self._page_title = QLabel("Dashboard")
+        self._page_title.setObjectName("PageTitle")
+
+        self._page_subtitle = QLabel("System overview")
+        self._page_subtitle.setObjectName("SecondaryText")
+
+        header_layout = QVBoxLayout()
+        header_layout.setSpacing(4)
+        header_layout.addWidget(self._page_title)
+        header_layout.addWidget(self._page_subtitle)
+
+        self._stacked_widget = QStackedWidget()
+
+        self._create_pages()
+
+        layout.addLayout(header_layout)
+        layout.addWidget(self._stacked_widget, stretch=1)
+
+        return content
+
+    def _create_pages(self) -> None:
+        """Создаёт временные страницы-заглушки."""
+
+        for page_key, page_name in self._page_names.items():
+            page = QWidget()
+
+            page_layout = QVBoxLayout(page)
+            page_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+            placeholder = QLabel(
+                f"{page_name}\n\n"
+                "This page is under development."
+            )
+            placeholder.setObjectName("SecondaryText")
+            placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            placeholder.setStyleSheet("font-size: 13pt;")
+
+            page_layout.addWidget(placeholder)
+
+            self._pages[page_key] = page
+            self._stacked_widget.addWidget(page)
+
+    def _switch_page(self, page_key: str) -> None:
+        """Переключает текущую страницу."""
+
+        page = self._pages[page_key]
+        self._stacked_widget.setCurrentWidget(page)
+
+        page_name = self._page_names[page_key]
+        self._page_title.setText(page_name)
+        self._page_subtitle.setText(
+            "System overview"
+            if page_key == "dashboard"
+            else f"{page_name} monitoring"
+        )
+
+        for key, button in self._navigation_buttons.items():
+            is_active = key == page_key
+
+            button.setProperty("active", is_active)
+
+            # Обновляем QSS после изменения свойства.
+            button.style().unpolish(button)
+            button.style().polish(button)
+
