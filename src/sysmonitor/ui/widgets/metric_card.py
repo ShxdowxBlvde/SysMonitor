@@ -56,8 +56,8 @@ class MetricCard(QFrame):
         layout.addLayout(value_layout)
         layout.addWidget(self._subtitle_label)
 
-    def set_value(self, value: str | float) -> None:
-        """Изменяет основное значение карточки."""
+    def set_value(self, value: str | int | float) -> None:
+        """Изменяет основное значение."""
 
         self._value_label.setText(str(value))
 
@@ -68,7 +68,7 @@ class MetricCard(QFrame):
 
     def set_data(
         self,
-        value: str | float,
+        value: str | int | float,
         subtitle: str,
     ) -> None:
         """Обновляет значение и дополнительную информацию."""

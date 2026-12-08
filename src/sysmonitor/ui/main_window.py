@@ -1,5 +1,8 @@
+
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -9,19 +12,32 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from sysmonitor.services.monitoring_service import MonitoringService
+from sysmonitor.ui.controllers.monitoring_controller import (
+    MonitoringController,
+)
+from sysmonitor.ui.pages.dashboard_page import DashboardPage
+
 
 class MainWindow(QMainWindow):
     """Главное окно приложения SysMonitor."""
 
-    def __init__(self) -> None:
+    def __init__(self, monitoring_service: MonitoringService) -> None:
         super().__init__()
 
         self.setWindowTitle("SysMonitor")
         self.setMinimumSize(1000, 650)
         self.resize(1280, 800)
 
+        self._is_closing = False
+
         self._navigation_buttons: dict[str, QPushButton] = {}
         self._pages: dict[str, QWidget] = {}
+
+        self._dashboard_page: DashboardPage
+        self._stacked_widget: QStackedWidget
+        self._page_title: QLabel
+        self._page_subtitle: QLabel
 
         self._page_names: dict[str, str] = {
             "dashboard": "Dashboard",
@@ -34,6 +50,24 @@ class MainWindow(QMainWindow):
         }
 
         self._setup_ui()
+
+        self._monitoring_controller = MonitoringController(
+            interval=1000,
+            parent=self,
+        )
+
+        # Подключаем сигналы до запуска рабочего потока.
+        self._monitoring_controller.snapshot_received.connect(
+            self._dashboard_page.update_snapshot
+        )
+        self._monitoring_controller.error_occurred.connect(
+            self._handle_monitoring_error
+        )
+        self._monitoring_controller.monitoring_stopped.connect(
+            self._on_monitoring_stopped
+        )
+
+        self._monitoring_controller.start(monitoring_service)
 
     def _setup_ui(self) -> None:
         """Создаёт основную структуру главного окна."""
@@ -140,23 +174,30 @@ class MainWindow(QMainWindow):
         return content
 
     def _create_pages(self) -> None:
-        """Создаёт временные страницы-заглушки."""
+        """Создаёт страницы приложения."""
 
         for page_key, page_name in self._page_names.items():
-            page = QWidget()
+            page: QWidget
 
-            page_layout = QVBoxLayout(page)
-            page_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            if page_key == "dashboard":
+                self._dashboard_page = DashboardPage()
+                page = self._dashboard_page
 
-            placeholder = QLabel(
-                f"{page_name}\n\n"
-                "This page is under development."
-            )
-            placeholder.setObjectName("SecondaryText")
-            placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            placeholder.setStyleSheet("font-size: 13pt;")
+            else:
+                page = QWidget()
 
-            page_layout.addWidget(placeholder)
+                page_layout = QVBoxLayout(page)
+                page_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+                placeholder = QLabel(
+                    f"{page_name}\n\n"
+                    "This page is under development."
+                )
+                placeholder.setObjectName("SecondaryText")
+                placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                placeholder.setStyleSheet("font-size: 13pt;")
+
+                page_layout.addWidget(placeholder)
 
             self._pages[page_key] = page
             self._stacked_widget.addWidget(page)
@@ -177,10 +218,42 @@ class MainWindow(QMainWindow):
 
         for key, button in self._navigation_buttons.items():
             is_active = key == page_key
-
             button.setProperty("active", is_active)
 
-            # Обновляем QSS после изменения свойства.
             button.style().unpolish(button)
             button.style().polish(button)
 
+    def _handle_monitoring_error(self, message: str) -> None:
+        """Отображает ошибку мониторинга."""
+
+        self._page_subtitle.setText(
+            f"Monitoring error: {message}"
+        )
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        """Асинхронно завершает приложение."""
+
+        if self._is_closing:
+            event.accept()
+            return
+
+        self._is_closing = True
+        event.ignore()
+
+        self.setEnabled(False)
+        self._page_subtitle.setText("Stopping monitoring...")
+
+        self._monitoring_controller.stop()
+
+
+    def _on_monitoring_stopped(self) -> None:
+        """Закрывает приложение после завершения рабочего потока."""
+
+        if not self._is_closing:
+            return
+
+        self.close()
+
+        app = QApplication.instance()
+        if app is not None:
+            app.quit()
