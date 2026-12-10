@@ -5,7 +5,8 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QProgressBar,
+    QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -13,250 +14,382 @@ from PySide6.QtWidgets import (
 from sysmonitor.core.models import SystemSnapshot
 from sysmonitor.ui.styles import COLORS
 from sysmonitor.ui.widgets.graph_widget import GraphWidget
-from sysmonitor.ui.widgets.metric_card import MetricCard
 
 
 class CPUPage(QWidget):
-    """Страница подробного мониторинга процессора."""
+    """Страница мониторинга процессора."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
+    def __init__(self) -> None:
+        super().__init__()
 
-        self.cpu_card: MetricCard
-        self.frequency_card: MetricCard
-
-        self.cpu_graph: GraphWidget
-
-        self._specs_label: QLabel
-        self._cores_layout: QGridLayout
-        self._core_widgets: list[tuple[QLabel, QProgressBar]] = []
+        self.setObjectName("CPUPage")
+        self.setMinimumWidth(0)
 
         self._setup_ui()
 
     def _setup_ui(self) -> None:
-        """Создаёт интерфейс страницы CPU."""
+        """Создаёт основную структуру страницы."""
 
-        main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(0, 10, 0, 0)
-        main_layout.setSpacing(18)
+        outer_layout = QVBoxLayout(self)
+        outer_layout.setContentsMargins(0, 0, 0, 0)
+        outer_layout.setSpacing(0)
 
-        # Карточки основных показателей
-        metrics_layout = QHBoxLayout()
-        metrics_layout.setSpacing(15)
+        self._scroll_area = QScrollArea()
+        self._scroll_area.setWidgetResizable(True)
+        self._scroll_area.setFrameShape(QFrame.Shape.NoFrame)
 
-        self.cpu_card = MetricCard(
-            title="CPU Usage",
-            unit="%",
-            subtitle="Total processor load",
+        self._scroll_area.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        self._scroll_area.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded
         )
 
-        self.frequency_card = MetricCard(
-            title="Current Frequency",
-            unit="MHz",
-            subtitle="Current processor frequency",
+        background = COLORS["background"]
+
+        self._scroll_area.setStyleSheet(
+            f"""
+            QScrollArea {{
+                background-color: {background};
+                border: none;
+            }}
+
+            QScrollArea QWidget#CPUPageContent {{
+                background-color: {background};
+            }}
+
+            QScrollBar:vertical {{
+                background-color: {background};
+                width: 8px;
+                margin: 0;
+                border: none;
+            }}
+
+            QScrollBar::handle:vertical {{
+                background-color: {COLORS["border_hover"]};
+                min-height: 30px;
+                border-radius: 4px;
+            }}
+
+            QScrollBar::handle:vertical:hover {{
+                background-color: {COLORS["text_secondary"]};
+            }}
+
+            QScrollBar::add-line:vertical,
+            QScrollBar::sub-line:vertical {{
+                height: 0;
+                border: none;
+            }}
+
+            QScrollBar::add-page:vertical,
+            QScrollBar::sub-page:vertical {{
+                background-color: {background};
+            }}
+            """
         )
 
-        metrics_layout.addWidget(self.cpu_card)
-        metrics_layout.addWidget(self.frequency_card)
-
-        main_layout.addLayout(metrics_layout)
-
-        # График загрузки процессора
-        self.cpu_graph = GraphWidget(
-            title="CPU PERFORMANCE",
-            line_color=COLORS["accent"],
+        self._scroll_area.viewport().setStyleSheet(
+            f"background-color: {background};"
         )
 
-        main_layout.addWidget(self.cpu_graph, stretch=2)
+        content = QWidget()
+        content.setMinimumWidth(0)
+        content.setObjectName("CPUPageContent")
 
-        # Информация о процессоре и ядрах
-        details_layout = QHBoxLayout()
-        details_layout.setSpacing(15)
+        content.setStyleSheet(
+            f"QWidget#CPUPageContent {{ background-color: {background}; }}"
+        )
 
-        specs_panel = self._create_panel("PROCESSOR INFORMATION")
-        specs_layout = specs_panel.layout()
+        main_layout = QVBoxLayout(content)
+        main_layout.setContentsMargins(0, 0, 0, 8)
+        main_layout.setSpacing(14)
 
-        self._specs_label = QLabel("Waiting for data...")
-        self._specs_label.setObjectName("SecondaryText")
-        self._specs_label.setWordWrap(True)
+        self._create_overview(main_layout)
+        self._create_metrics(main_layout)
+        self._create_graph(main_layout)
+        self._create_specifications(main_layout)
 
-        specs_layout.addWidget(self._specs_label)
-        specs_layout.addStretch()
+        main_layout.addStretch()
 
-        cores_panel = self._create_panel("LOGICAL CORE USAGE")
-        self._cores_layout = QGridLayout()
-        self._cores_layout.setSpacing(12)
+        self._scroll_area.setWidget(content)
+        outer_layout.addWidget(self._scroll_area)
 
-        cores_panel.layout().addLayout(self._cores_layout)
+    def _create_overview(self, parent_layout: QVBoxLayout) -> None:
+        """Создаёт блок общей информации о процессоре."""
 
-        details_layout.addWidget(specs_panel, stretch=1)
-        details_layout.addWidget(cores_panel, stretch=2)
+        card = self._create_card()
+        card.setMinimumHeight(120)
 
-        main_layout.addLayout(details_layout, stretch=2)
-
-    @staticmethod
-    def _create_panel(title: str) -> QFrame:
-        """Создаёт панель с заголовком."""
-
-        panel = QFrame()
-        panel.setObjectName("HardwareCard")
-        panel.setMinimumHeight(160)
-
-        layout = QVBoxLayout(panel)
-        layout.setContentsMargins(18, 16, 18, 16)
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(20, 16, 20, 16)
         layout.setSpacing(12)
 
+        header = QHBoxLayout()
+
+        title = QLabel("PROCESSOR OVERVIEW")
+        title.setObjectName("SectionTitle")
+
+        self._status_label = QLabel("Monitoring")
+        self._status_label.setObjectName("SecondaryText")
+
+        header.addWidget(title)
+        header.addStretch()
+        header.addWidget(self._status_label)
+
+        layout.addLayout(header)
+
+        content = QHBoxLayout()
+        content.setSpacing(20)
+
+        usage_layout = QVBoxLayout()
+        usage_layout.setSpacing(2)
+
+        self._usage_value = QLabel("—")
+        self._usage_value.setObjectName("CPUOverviewValue")
+
+        usage_caption = QLabel("Overall CPU utilization")
+        usage_caption.setObjectName("SecondaryText")
+
+        usage_layout.addWidget(self._usage_value)
+        usage_layout.addWidget(usage_caption)
+
+        self._processor_name = QLabel(
+            "Processor information unavailable"
+        )
+        self._processor_name.setObjectName("CPUProcessorName")
+        self._processor_name.setWordWrap(True)
+        self._processor_name.setMinimumWidth(0)
+        self._processor_name.setAlignment(
+            Qt.AlignmentFlag.AlignRight
+            | Qt.AlignmentFlag.AlignVCenter
+        )
+        self._processor_name.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Preferred,
+        )
+
+        content.addLayout(usage_layout)
+        content.addStretch()
+        content.addWidget(self._processor_name, stretch=1)
+
+        layout.addLayout(content)
+
+        parent_layout.addWidget(card)
+
+    def _create_metrics(self, parent_layout: QVBoxLayout) -> None:
+        """Создаёт карточки основных характеристик CPU."""
+
+        metrics_layout = QGridLayout()
+        metrics_layout.setSpacing(10)
+
+        self._physical_cores_value = self._create_metric_card(
+            metrics_layout,
+            "PHYSICAL CORES",
+            0,
+            0,
+        )
+
+        self._logical_cores_value = self._create_metric_card(
+            metrics_layout,
+            "LOGICAL CORES",
+            0,
+            1,
+        )
+
+        self._min_frequency_value = self._create_metric_card(
+            metrics_layout,
+            "MIN FREQUENCY",
+            1,
+            0,
+        )
+
+        self._max_frequency_value = self._create_metric_card(
+            metrics_layout,
+            "MAX FREQUENCY",
+            1,
+            1,
+        )
+
+        metrics_layout.setColumnStretch(0, 1)
+        metrics_layout.setColumnStretch(1, 1)
+
+        parent_layout.addLayout(metrics_layout)
+
+    def _create_metric_card(
+        self,
+        grid: QGridLayout,
+        title: str,
+        row: int,
+        column: int,
+    ) -> QLabel:
+        """Создаёт отдельную карточку характеристики."""
+
+        card = self._create_card()
+        card.setMinimumHeight(82)
+
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setSpacing(6)
+
         title_label = QLabel(title)
-        title_label.setObjectName("SectionTitle")
+        title_label.setObjectName("MetricTitle")
+        title_label.setWordWrap(True)
+
+        value_label = QLabel("—")
+        value_label.setObjectName("MetricValue")
+        value_label.setWordWrap(True)
+        value_label.setMinimumWidth(0)
 
         layout.addWidget(title_label)
+        layout.addWidget(value_label)
 
-        return panel
+        grid.addWidget(card, row, column)
+
+        return value_label
+
+    def _create_graph(self, parent_layout: QVBoxLayout) -> None:
+        """Создаёт график загрузки процессора."""
+
+        graph_card = self._create_card()
+        graph_card.setMinimumHeight(270)
+        graph_card.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Expanding,
+        )
+
+        layout = QVBoxLayout(graph_card)
+        layout.setContentsMargins(12, 12, 12, 12)
+
+        self._cpu_graph = GraphWidget("CPU UTILIZATION HISTORY")
+
+        layout.addWidget(self._cpu_graph, stretch=1)
+
+        parent_layout.addWidget(graph_card, stretch=1)
+
+    def _create_specifications(
+        self,
+        parent_layout: QVBoxLayout,
+    ) -> None:
+        """Создаёт блок дополнительных характеристик процессора."""
+
+        card = self._create_card()
+
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(20, 14, 20, 14)
+        layout.setSpacing(10)
+
+        title = QLabel("PROCESSOR SPECIFICATIONS")
+        title.setObjectName("SectionTitle")
+
+        layout.addWidget(title)
+
+        self._model_value = self._add_specification_row(
+            layout,
+            "Processor model",
+        )
+
+        self._l3_cache_value = self._add_specification_row(
+            layout,
+            "L3 Cache",
+        )
+
+        parent_layout.addWidget(card)
+
+    def _add_specification_row(
+        self,
+        layout: QVBoxLayout,
+        title: str,
+    ) -> QLabel:
+        """Добавляет строку характеристики."""
+
+        row = QHBoxLayout()
+        row.setSpacing(12)
+
+        title_label = QLabel(title)
+        title_label.setObjectName("SecondaryText")
+
+        value_label = QLabel("—")
+        value_label.setObjectName("SpecificationValue")
+        value_label.setWordWrap(True)
+        value_label.setMinimumWidth(0)
+        value_label.setAlignment(
+            Qt.AlignmentFlag.AlignRight
+            | Qt.AlignmentFlag.AlignVCenter
+        )
+
+        row.addWidget(title_label)
+        row.addStretch()
+        row.addWidget(value_label)
+
+        layout.addLayout(row)
+
+        return value_label
+
+    @staticmethod
+    def _create_card() -> QFrame:
+        """Создаёт стандартную карточку страницы."""
+
+        card = QFrame()
+        card.setObjectName("HardwareCard")
+        card.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Preferred,
+        )
+        return card
+
+    @staticmethod
+    def _format_frequency(value: float | None) -> str:
+        """Преобразует частоту из MHz в GHz."""
+
+        if value is None or value <= 0:
+            return "Not reported"
+
+        return f"{value / 1000:.2f} GHz"
+
+    @staticmethod
+    def _format_cache(value: int | None) -> str:
+        """Преобразует размер кэша из байтов в MB."""
+
+        if value is None or value <= 0:
+            return "Not reported"
+
+        return f"{value / (1024 ** 2):.0f} MB"
 
     def update_snapshot(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет страницу данными снимка системы."""
-
-        self._update_metrics(snapshot)
-        self._update_graph(snapshot)
-        self._update_specs(snapshot)
-        self._update_cores(snapshot)
-
-    def _update_metrics(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет карточки показателей."""
+        """Обновляет данные страницы."""
 
         cpu = snapshot.cpu
+        cpu_static = snapshot.cpu_static
 
-        self.cpu_card.set_data(
-            f"{cpu.cpu_usage:.1f}",
-            "Total processor load",
+        self._usage_value.setText(f"{cpu.cpu_usage:.1f}%")
+
+        processor_name = cpu_static.name or "Unknown processor"
+
+        self._processor_name.setText(processor_name)
+        self._model_value.setText(processor_name)
+
+        self._physical_cores_value.setText(
+            str(cpu_static.physical_cores)
+            if cpu_static.physical_cores is not None
+            else "Not reported"
         )
 
-        if cpu.current_frequency is None:
-            self.frequency_card.set_data(
-                "--",
-                "Frequency unavailable",
-            )
-        else:
-            self.frequency_card.set_data(
-                f"{cpu.current_frequency:.0f}",
-                "Current processor frequency",
-            )
-
-    def _update_graph(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет график общей загрузки CPU."""
-
-        self.cpu_graph.add_value(snapshot.cpu.cpu_usage)
-
-    def _update_specs(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет статические характеристики процессора."""
-
-        cpu = snapshot.cpu_static
-
-        physical_cores = (
-            str(cpu.physical_cores)
-            if cpu.physical_cores is not None
-            else "Unknown"
+        self._logical_cores_value.setText(
+            str(cpu_static.logical_cores)
+            if cpu_static.logical_cores is not None
+            else "Not reported"
         )
 
-        logical_cores = (
-            str(cpu.logical_cores)
-            if cpu.logical_cores is not None
-            else "Unknown"
+        self._min_frequency_value.setText(
+            self._format_frequency(cpu_static.min_frequency)
         )
 
-        min_frequency = (
-            f"{cpu.min_frequency:.0f} MHz"
-            if cpu.min_frequency is not None
-            else "Unknown"
+        self._max_frequency_value.setText(
+            self._format_frequency(cpu_static.max_frequency)
         )
 
-        max_frequency = (
-            f"{cpu.max_frequency:.0f} MHz"
-            if cpu.max_frequency is not None
-            else "Unknown"
+        self._l3_cache_value.setText(
+            self._format_cache(cpu_static.l3_cache)
         )
 
-        l3_cache = (
-            f"{cpu.l3_cache / (1024 ** 2):.1f} MB"
-            if cpu.l3_cache is not None
-            else "Unknown"
-        )
-
-        self._specs_label.setText(
-            f"Processor: {cpu.name}\n"
-            f"Physical cores: {physical_cores}\n"
-            f"Logical cores: {logical_cores}\n"
-            f"Minimum frequency: {min_frequency}\n"
-            f"Maximum frequency: {max_frequency}\n"
-            f"L3 cache: {l3_cache}"
-        )
-
-    def _update_cores(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет показатели отдельных логических ядер."""
-
-        core_usages = snapshot.cpu.core_usages
-
-        if not core_usages:
-            self._clear_core_widgets()
-
-            label = QLabel("Per-core data unavailable")
-            label.setObjectName("SecondaryText")
-            self._cores_layout.addWidget(label, 0, 0)
-
-            self._core_widgets = []
-            return
-
-        if len(core_usages) != len(self._core_widgets):
-            self._create_core_widgets(len(core_usages))
-
-        for index, usage in enumerate(core_usages):
-            label, progress_bar = self._core_widgets[index]
-
-            label.setText(f"Core {index + 1}: {usage:.1f}%")
-            progress_bar.setValue(round(max(0.0, min(usage, 100.0))))
-
-    def _clear_core_widgets(self) -> None:
-        """Удаляет старые виджеты загрузки ядер."""
-
-        while self._cores_layout.count():
-            item = self._cores_layout.takeAt(0)
-
-            widget = item.widget()
-            if widget is not None:
-                widget.deleteLater()
-
-        self._core_widgets = []
-
-    def _create_core_widgets(self, core_count: int) -> None:
-        """Создаёт виджеты для каждого логического ядра."""
-
-        self._clear_core_widgets()
-
-        for index in range(core_count):
-            core_container = QWidget()
-            core_layout = QVBoxLayout(core_container)
-            core_layout.setContentsMargins(0, 0, 0, 0)
-            core_layout.setSpacing(4)
-
-            label = QLabel(f"Core {index + 1}: --")
-            label.setObjectName("SecondaryText")
-
-            progress_bar = QProgressBar()
-            progress_bar.setRange(0, 100)
-            progress_bar.setValue(0)
-            progress_bar.setTextVisible(False)
-            progress_bar.setFixedHeight(8)
-
-            core_layout.addWidget(label)
-            core_layout.addWidget(progress_bar)
-
-            column = index % 2
-            row = index // 2
-
-            self._cores_layout.addWidget(
-                core_container,
-                row,
-                column,
-            )
-
-            self._core_widgets.append((label, progress_bar))
+        self._cpu_graph.add_value(cpu.cpu_usage)

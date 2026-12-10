@@ -2,12 +2,11 @@
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
-    QApplication,
-    QHBoxLayout,
     QLabel,
     QMainWindow,
     QPushButton,
     QStackedWidget,
+    QHBoxLayout,
     QVBoxLayout,
     QWidget,
 )
@@ -16,6 +15,7 @@ from sysmonitor.services.monitoring_service import MonitoringService
 from sysmonitor.ui.controllers.monitoring_controller import (
     MonitoringController,
 )
+from sysmonitor.ui.pages.cpu_page import CPUPage
 from sysmonitor.ui.pages.dashboard_page import DashboardPage
 
 
@@ -35,6 +35,7 @@ class MainWindow(QMainWindow):
         self._pages: dict[str, QWidget] = {}
 
         self._dashboard_page: DashboardPage
+        self._cpu_page: CPUPage
         self._stacked_widget: QStackedWidget
         self._page_title: QLabel
         self._page_subtitle: QLabel
@@ -56,10 +57,16 @@ class MainWindow(QMainWindow):
             parent=self,
         )
 
-        # Подключаем сигналы до запуска рабочего потока.
+        # Подключаем обновление Dashboard.
         self._monitoring_controller.snapshot_received.connect(
             self._dashboard_page.update_snapshot
         )
+
+        # Подключаем обновление CPU.
+        self._monitoring_controller.snapshot_received.connect(
+            self._cpu_page.update_snapshot
+        )
+
         self._monitoring_controller.error_occurred.connect(
             self._handle_monitoring_error
         )
@@ -183,6 +190,10 @@ class MainWindow(QMainWindow):
                 self._dashboard_page = DashboardPage()
                 page = self._dashboard_page
 
+            elif page_key == "cpu":
+                self._cpu_page = CPUPage()
+                page = self._cpu_page
+
             else:
                 page = QWidget()
 
@@ -243,8 +254,7 @@ class MainWindow(QMainWindow):
         self.setEnabled(False)
         self._page_subtitle.setText("Stopping monitoring...")
 
-        # Страховочный таймер: если какой-то коллектор (WMI/GPU) зависнет,
-        # окно всё равно закроется через 3 секунды, а не зависнет навечно.
+        # Страховочный таймер на случай зависания коллектора.
         QTimer.singleShot(3000, self._force_close)
 
         self._monitoring_controller.stop()
@@ -255,7 +265,6 @@ class MainWindow(QMainWindow):
         if not self._is_closing:
             return
 
-        # Просто закрываем окно — Qt сам корректно завершит app.exec()
         self.close()
 
     def _force_close(self) -> None:
