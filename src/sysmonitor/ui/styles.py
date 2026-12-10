@@ -1,16 +1,28 @@
 
 COLORS: dict[str, str] = {
-    "background": "#18191D",
-    "surface": "#222429",
-    "surface_elevated": "#2B2E34",
-    "border": "#383B43",
-    "text_primary": "#E5E7EB",
-    "text_secondary": "#9298A3",
-    "accent": "#5B9BD5",
-    "accent_hover": "#70ADE5",
-    "success": "#55B88A",
-    "warning": "#E5B567",
-    "danger": "#D66B6B",
+    # Backgrounds
+    "background": "#0B0E12",
+    "sidebar": "#0E1217",
+    "surface": "#141A21",
+    "surface_elevated": "#1C2530",
+
+    # Borders
+    "border": "#2A3542",
+    "border_hover": "#3B4A5C",
+
+    # Text
+    "text_primary": "#F1F5F9",
+    "text_secondary": "#8D9AA9",
+
+    # Accent
+    "accent": "#35D07F",
+    "accent_hover": "#52E394",
+    "accent_muted": "#193A2B",
+
+    # Status
+    "success": "#35D07F",
+    "warning": "#F0B84B",
+    "danger": "#F06464",
 }
 
 
@@ -18,7 +30,9 @@ def get_stylesheet() -> str:
     """Возвращает глобальную таблицу стилей приложения."""
 
     return f"""
-    /* Main application */
+    /* =================================
+       Global
+    ================================= */
 
     QWidget {{
         color: {COLORS["text_primary"]};
@@ -30,14 +44,16 @@ def get_stylesheet() -> str:
         background-color: {COLORS["background"]};
     }}
 
-    /* Main containers */
+    /* =================================
+       Main containers
+    ================================= */
 
     #MainContainer {{
         background-color: {COLORS["background"]};
     }}
 
     #Sidebar {{
-        background-color: {COLORS["surface"]};
+        background-color: {COLORS["sidebar"]};
         border-right: 1px solid {COLORS["border"]};
     }}
 
@@ -45,30 +61,35 @@ def get_stylesheet() -> str:
         background-color: {COLORS["background"]};
     }}
 
-    /* Navigation buttons */
+    /* =================================
+       Navigation
+    ================================= */
 
     QPushButton#NavButton {{
         background-color: transparent;
         color: {COLORS["text_secondary"]};
         border: none;
+        border-left: 3px solid transparent;
         border-radius: 6px;
         padding: 11px 14px;
         text-align: left;
     }}
 
     QPushButton#NavButton:hover {{
-        background-color: {COLORS["surface_elevated"]};
+        background-color: {COLORS["surface"]};
         color: {COLORS["text_primary"]};
     }}
 
     QPushButton#NavButton[active="true"] {{
-        background-color: {COLORS["surface_elevated"]};
+        background-color: {COLORS["accent_muted"]};
         color: {COLORS["accent"]};
         font-weight: bold;
         border-left: 3px solid {COLORS["accent"]};
     }}
 
-    /* Cards */
+    /* =================================
+       Cards
+    ================================= */
 
     QFrame#MetricCard {{
         background-color: {COLORS["surface"]};
@@ -82,7 +103,14 @@ def get_stylesheet() -> str:
         border-radius: 10px;
     }}
 
-    /* Labels */
+    QFrame#MetricCard:hover,
+    QFrame#HardwareCard:hover {{
+        border-color: {COLORS["border_hover"]};
+    }}
+
+    /* =================================
+       Page headers
+    ================================= */
 
     QLabel#PageTitle {{
         color: {COLORS["text_primary"]};
@@ -96,17 +124,69 @@ def get_stylesheet() -> str:
         font-weight: bold;
     }}
 
+    /* =================================
+       Metric cards
+    ================================= */
+
     QLabel#MetricValue {{
         color: {COLORS["text_primary"]};
         font-size: 24pt;
         font-weight: bold;
     }}
 
+    QLabel#MetricTitle {{
+        color: {COLORS["text_secondary"]};
+        font-size: 10pt;
+        font-weight: bold;
+    }}
+
+    QLabel#MetricUnit {{
+        color: {COLORS["text_secondary"]};
+        font-size: 11pt;
+    }}
+
+    QLabel#MetricSubtitle {{
+        color: {COLORS["text_secondary"]};
+        font-size: 9pt;
+    }}
+
+    /* =================================
+       Sidebar labels
+    ================================= */
+
+    QLabel#AppLogo {{
+        font-size: 19pt;
+        font-weight: bold;
+        color: {COLORS["text_primary"]};
+    }}
+
+    QLabel#SidebarSubtitle,
+    QLabel#NavigationLabel,
+    QLabel#SidebarFooter {{
+        color: {COLORS["text_secondary"]};
+        font-size: 8pt;
+    }}
+
+    QLabel#NavigationLabel {{
+        font-weight: bold;
+    }}
+
+    /* =================================
+       General labels
+    ================================= */
+
     QLabel#SecondaryText {{
         color: {COLORS["text_secondary"]};
     }}
 
-    /* Scrollbars */
+    QLabel#PlaceholderText {{
+        color: {COLORS["text_secondary"]};
+        font-size: 13pt;
+    }}
+
+    /* =================================
+       Scrollbars
+    ================================= */
 
     QScrollBar:vertical {{
         background-color: transparent;
@@ -121,7 +201,7 @@ def get_stylesheet() -> str:
     }}
 
     QScrollBar::handle:vertical:hover {{
-        background-color: {COLORS["text_secondary"]};
+        background-color: {COLORS["border_hover"]};
     }}
 
     QScrollBar::add-line:vertical,
@@ -132,6 +212,7 @@ def get_stylesheet() -> str:
     QScrollBar:horizontal {{
         background-color: transparent;
         height: 8px;
+        margin: 0;
     }}
 
     QScrollBar::handle:horizontal {{
@@ -140,7 +221,18 @@ def get_stylesheet() -> str:
         min-width: 30px;
     }}
 
-    /* Tooltips */
+    QScrollBar::handle:horizontal:hover {{
+        background-color: {COLORS["border_hover"]};
+    }}
+
+    QScrollBar::add-line:horizontal,
+    QScrollBar::sub-line:horizontal {{
+        width: 0;
+    }}
+
+    /* =================================
+       Tooltips
+    ================================= */
 
     QToolTip {{
         background-color: {COLORS["surface_elevated"]};
@@ -149,52 +241,4 @@ def get_stylesheet() -> str:
         padding: 5px;
         border-radius: 4px;
     }}
-
-    QLabel#AppLogo {{
-        font-size: 19pt;
-        font-weight: bold;
-        color: #E5E7EB;
-    }}
-
-    QLabel#SidebarSubtitle {{
-        font-size: 8pt;
-        color: #9298A3;
-    }}
-
-    QLabel#NavigationLabel {{
-        font-size: 8pt;
-        font-weight: bold;
-        color: #9298A3;
-    }}
-
-    QLabel#SidebarFooter {{
-        font-size: 8pt;
-        color: #9298A3;
-    }}
-
-    QLabel#PlaceholderText {{
-        font-size: 13pt;
-        color: #9298A3;
-    }}
-    QLabel#MetricTitle {{
-        color: #9298A3;
-        font-size: 10pt;
-        font-weight: bold;
-    }}
-
-    QLabel#MetricUnit {{
-        color: #9298A3;
-        font-size: 11pt;
-    }}
-
-    QLabel#MetricSubtitle {{
-        color: #9298A3;
-        font-size: 9pt;
-    }}
-
-
-
     """
-
-
-

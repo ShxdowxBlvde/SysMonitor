@@ -1,5 +1,4 @@
-
-from PySide6.QtCore import QObject, QThread, Signal
+from PySide6.QtCore import QObject, Qt, QThread, Signal
 
 from sysmonitor.services.monitoring_service import MonitoringService
 from sysmonitor.ui.workers.monitoring_worker import MonitoringWorker
@@ -31,7 +30,7 @@ class MonitoringController(QObject):
         if self._thread is not None:
             return
 
-        self._thread = QThread(self)
+        self._thread = QThread()
         self._worker = MonitoringWorker(
             monitoring_service=monitoring_service,
             interval=self._interval,
@@ -50,7 +49,10 @@ class MonitoringController(QObject):
         self._thread.finished.connect(self._thread.deleteLater)
         self._thread.finished.connect(self._on_thread_finished)
 
-        self.stop_requested.connect(self._worker.stop)
+        self.stop_requested.connect(
+            self._worker.stop,
+            Qt.ConnectionType.QueuedConnection,
+        )
 
         self._thread.start()
 
@@ -68,18 +70,23 @@ class MonitoringController(QObject):
         else:
             self._on_thread_finished()
 
+    def shutdown(self, timeout: int = 3000) -> None:
+        """Ждёт полного завершения фонового потока при закрытии приложения."""
+
+        thread = self._thread
+        if thread is None:
+            return
+
+        self.stop()
+        if thread.isRunning():
+            thread.wait(timeout)
+
+
     def _on_thread_finished(self) -> None:
         """Освобождает ссылки после завершения потока."""
 
-        self._thread = None
-        self._worker = None
-
-        self.monitoring_stopped.emit()
-    def _on_thread_finished(self) -> None:
-        """Освобождает ссылки после завершения потока."""
-
-        print("[CONTROLLER] QThread finished")
-
+        # Qt автоматически отключает все сигналы при deleteLater(),
+        # поэтому вызывать disconnect() у удалённого C++ объекта нельзя.
         self._thread = None
         self._worker = None
 

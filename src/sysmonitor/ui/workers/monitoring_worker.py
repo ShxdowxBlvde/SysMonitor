@@ -1,4 +1,3 @@
-
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
 from sysmonitor.core.models import SystemSnapshot
@@ -21,9 +20,7 @@ class MonitoringWorker(QObject):
 
         self._monitoring_service = monitoring_service
         self._interval = interval
-
-        self._timer = QTimer(self)
-        self._timer.timeout.connect(self._collect)
+        self._timer: QTimer | None = None
 
         self._service_started = False
         self._is_finished = False
@@ -33,6 +30,9 @@ class MonitoringWorker(QObject):
         """Запускает мониторинг."""
 
         try:
+            self._timer = QTimer(self)
+            self._timer.timeout.connect(self._collect)
+
             self._service_started = True
             self._monitoring_service.start()
 
@@ -68,23 +68,17 @@ class MonitoringWorker(QObject):
         """Завершает работу worker."""
 
         if self._is_finished:
-            print("[WORKER] Already finished")
             return
 
-        print("[WORKER] Shutdown started")
-
         self._is_finished = True
-        self._timer.stop()
+
+        if self._timer is not None:
+            self._timer.stop()
 
         if self._service_started:
             try:
-                print("[WORKER] Stopping monitoring service")
                 self._monitoring_service.stop()
-                print("[WORKER] Monitoring service stopped")
-
             except Exception as error:  # noqa: BLE001
-                print(f"[WORKER] Stop error: {error}")
                 self.error_occurred.emit(str(error))
 
-        print("[WORKER] Emitting finished")
         self.finished.emit()

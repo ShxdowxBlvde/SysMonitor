@@ -1,5 +1,5 @@
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -243,17 +243,23 @@ class MainWindow(QMainWindow):
         self.setEnabled(False)
         self._page_subtitle.setText("Stopping monitoring...")
 
+        # Страховочный таймер: если какой-то коллектор (WMI/GPU) зависнет,
+        # окно всё равно закроется через 3 секунды, а не зависнет навечно.
+        QTimer.singleShot(3000, self._force_close)
+
         self._monitoring_controller.stop()
 
-
     def _on_monitoring_stopped(self) -> None:
-        """Закрывает приложение после завершения рабочего потока."""
+        """Закрывает окно после завершения рабочего потока."""
 
         if not self._is_closing:
             return
 
+        # Просто закрываем окно — Qt сам корректно завершит app.exec()
         self.close()
 
-        app = QApplication.instance()
-        if app is not None:
-            app.quit()
+    def _force_close(self) -> None:
+        """Принудительно закрывает окно, если остановка затянулась."""
+
+        if self._is_closing:
+            self.close()
