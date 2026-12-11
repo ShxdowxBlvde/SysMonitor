@@ -17,6 +17,7 @@ from sysmonitor.ui.controllers.monitoring_controller import (
 )
 from sysmonitor.ui.pages.cpu_page import CPUPage
 from sysmonitor.ui.pages.dashboard_page import DashboardPage
+from sysmonitor.ui.pages.ram_page import RAMPage
 
 
 class MainWindow(QMainWindow):
@@ -36,6 +37,7 @@ class MainWindow(QMainWindow):
 
         self._dashboard_page: DashboardPage
         self._cpu_page: CPUPage
+        self._ram_page: RAMPage
         self._stacked_widget: QStackedWidget
         self._page_title: QLabel
         self._page_subtitle: QLabel
@@ -65,6 +67,11 @@ class MainWindow(QMainWindow):
         # Подключаем обновление CPU.
         self._monitoring_controller.snapshot_received.connect(
             self._cpu_page.update_snapshot
+        )
+
+        # Подключаем обновление RAM.
+        self._monitoring_controller.snapshot_received.connect(
+            self._ram_page.update_snapshot
         )
 
         self._monitoring_controller.error_occurred.connect(
@@ -193,6 +200,10 @@ class MainWindow(QMainWindow):
             elif page_key == "cpu":
                 self._cpu_page = CPUPage()
                 page = self._cpu_page
+
+            elif page_key == "ram":
+                self._ram_page = RAMPage()
+                page = self._ram_page
 
             else:
                 page = QWidget()
