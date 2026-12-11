@@ -170,8 +170,8 @@ class DashboardPage(QWidget):
         ram_used = snapshot.ram.ram_used
         ram_total = snapshot.ram.ram_total
 
-        used_gb = ram_used / 1024
-        total_gb = ram_total / 1024
+        used_gb = ram_used / (1024 ** 2)
+        total_gb = ram_total / (1024 ** 2)
 
         ram_percent = (
             ram_used / ram_total * 100
@@ -222,8 +222,8 @@ class DashboardPage(QWidget):
         disk_lines = []
 
         for disk in snapshot.disks:
-            used_gb = disk.used / (1024 ** 3)
-            total_gb = disk.total / (1024 ** 3)
+            used_gb = disk.used / 1024 
+            total_gb = disk.total / 1024
 
             disk_lines.append(
                 f"{disk.mountpoint}: {disk.percent:.1f}% "

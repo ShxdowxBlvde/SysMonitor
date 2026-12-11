@@ -84,8 +84,8 @@ def snapshot(
             l3_cache=32 * 1024**2,
         ),
         ram=RAMInfo(
-            ram_used=8 * 1024**3,
-            ram_total=16 * 1024**3,
+            ram_used=8192,
+            ram_total=16384,
         ),
         ram_static=RAMStaticInfo(
             modules=ram_modules,

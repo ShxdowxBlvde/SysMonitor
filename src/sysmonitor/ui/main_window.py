@@ -17,6 +17,7 @@ from sysmonitor.ui.controllers.monitoring_controller import (
 )
 from sysmonitor.ui.pages.cpu_page import CPUPage
 from sysmonitor.ui.pages.dashboard_page import DashboardPage
+from sysmonitor.ui.pages.gpu_page import GPUPage
 from sysmonitor.ui.pages.ram_page import RAMPage
 
 
@@ -37,7 +38,9 @@ class MainWindow(QMainWindow):
 
         self._dashboard_page: DashboardPage
         self._cpu_page: CPUPage
+        self._gpu_page: GPUPage
         self._ram_page: RAMPage
+
         self._stacked_widget: QStackedWidget
         self._page_title: QLabel
         self._page_subtitle: QLabel
@@ -69,6 +72,11 @@ class MainWindow(QMainWindow):
             self._cpu_page.update_snapshot
         )
 
+        # Подключаем обновление GPU.
+        self._monitoring_controller.snapshot_received.connect(
+            self._gpu_page.update_snapshot
+        )
+
         # Подключаем обновление RAM.
         self._monitoring_controller.snapshot_received.connect(
             self._ram_page.update_snapshot
@@ -77,6 +85,7 @@ class MainWindow(QMainWindow):
         self._monitoring_controller.error_occurred.connect(
             self._handle_monitoring_error
         )
+
         self._monitoring_controller.monitoring_stopped.connect(
             self._on_monitoring_stopped
         )
@@ -201,6 +210,10 @@ class MainWindow(QMainWindow):
                 self._cpu_page = CPUPage()
                 page = self._cpu_page
 
+            elif page_key == "gpu":
+                self._gpu_page = GPUPage()
+                page = self._gpu_page
+
             elif page_key == "ram":
                 self._ram_page = RAMPage()
                 page = self._ram_page
@@ -209,14 +222,18 @@ class MainWindow(QMainWindow):
                 page = QWidget()
 
                 page_layout = QVBoxLayout(page)
-                page_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                page_layout.setAlignment(
+                    Qt.AlignmentFlag.AlignCenter
+                )
 
                 placeholder = QLabel(
                     f"{page_name}\n\n"
                     "This page is under development."
                 )
                 placeholder.setObjectName("SecondaryText")
-                placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                placeholder.setAlignment(
+                    Qt.AlignmentFlag.AlignCenter
+                )
                 placeholder.setStyleSheet("font-size: 13pt;")
 
                 page_layout.addWidget(placeholder)
@@ -232,6 +249,7 @@ class MainWindow(QMainWindow):
 
         page_name = self._page_names[page_key]
         self._page_title.setText(page_name)
+
         self._page_subtitle.setText(
             "System overview"
             if page_key == "dashboard"
