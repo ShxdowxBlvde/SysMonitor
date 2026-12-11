@@ -241,4 +241,24 @@ def get_stylesheet() -> str:
         padding: 5px;
         border-radius: 4px;
     }}
+
+
+    QLabel#CPUOverviewValue {{
+        color: #35D07F;
+        font-size: 34px;
+        font-weight: 700;
+    }}
+
+    QLabel#CPUProcessorName {{
+        color: #F1F5F9;
+        font-size: 17px;
+        font-weight: 600;
+    }}
+
+    QLabel#SpecificationValue {{
+        color: #F1F5F9;
+        font-size: 13px;
+        font-weight: 600;
+    }}
+
     """
