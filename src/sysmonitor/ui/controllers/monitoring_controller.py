@@ -5,7 +5,7 @@ from sysmonitor.ui.workers.monitoring_worker import MonitoringWorker
 
 
 class MonitoringController(QObject):
-    """Управляет рабочим потоком мониторинга."""
+    """Управляет рабочим потоком мониторинга"""
 
     snapshot_received = Signal(object)
     error_occurred = Signal(str)
@@ -25,39 +25,39 @@ class MonitoringController(QObject):
         self._worker: MonitoringWorker | None = None
 
     def start(self, monitoring_service: MonitoringService) -> None:
-        """Создаёт поток и запускает мониторинг."""
+        """Создаёт поток и запускает мониторинг"""
 
         if self._thread is not None:
             return
 
-        self._thread = QThread()
-        self._worker = MonitoringWorker(
+        thread = QThread()
+        worker = MonitoringWorker(
             monitoring_service=monitoring_service,
             interval=self._interval,
         )
 
-        self._worker.moveToThread(self._thread)
+        worker.moveToThread(thread)
 
-        self._thread.started.connect(self._worker.start)
+        thread.started.connect(worker.start)
 
-        self._worker.snapshot_ready.connect(self.snapshot_received)
-        self._worker.error_occurred.connect(self.error_occurred)
+        worker.snapshot_ready.connect(self.snapshot_received)
+        worker.error_occurred.connect(self.error_occurred)
 
-        self._worker.finished.connect(self._thread.quit)
-        self._worker.finished.connect(self._worker.deleteLater)
-
-        self._thread.finished.connect(self._thread.deleteLater)
-        self._thread.finished.connect(self._on_thread_finished)
+        worker.finished.connect(thread.quit)
+        thread.finished.connect(self._on_thread_finished)
 
         self.stop_requested.connect(
-            self._worker.stop,
+            worker.stop,
             Qt.ConnectionType.QueuedConnection,
         )
 
-        self._thread.start()
+        self._thread = thread
+        self._worker = worker
+
+        thread.start()
 
     def stop(self) -> None:
-        """Асинхронно останавливает мониторинг."""
+        """Асинхронно останавливает мониторинг"""
 
         thread = self._thread
 
@@ -71,7 +71,7 @@ class MonitoringController(QObject):
             self._on_thread_finished()
 
     def shutdown(self, timeout: int = 3000) -> None:
-        """Ждёт полного завершения фонового потока при закрытии приложения."""
+        """Ждёт полного завершения фонового потока при закрытии приложения"""
 
         thread = self._thread
         if thread is None:
@@ -81,13 +81,33 @@ class MonitoringController(QObject):
         if thread.isRunning():
             thread.wait(timeout)
 
+        # На случай, если сигнал finished ещё не успел обработаться в event loop
+        if self._thread is not None:
+            self._on_thread_finished()
 
     def _on_thread_finished(self) -> None:
-        """Освобождает ссылки после завершения потока."""
+        """Гарантирует завершение потока ОС и безопасно освобождает ресурсы"""
 
-        # Qt автоматически отключает все сигналы при deleteLater(),
-        # поэтому вызывать disconnect() у удалённого C++ объекта нельзя.
+        thread = self._thread
+        worker = self._worker
+
+        if thread is None and worker is None:
+            return
+
         self._thread = None
         self._worker = None
+
+        if worker is not None:
+            try:
+                self.stop_requested.disconnect(worker.stop)
+            except (RuntimeError, TypeError):
+                pass
+            worker.deleteLater()
+
+        if thread is not None:
+            # Блокируемся на микросекунды, пока нативный поток ОС полностью
+            # не выйдет из C++ функций завершения до вызова deleteLater()
+            thread.wait()
+            thread.deleteLater()
 
         self.monitoring_stopped.emit()

@@ -5,7 +5,7 @@ from sysmonitor.services.monitoring_service import MonitoringService
 
 
 class MonitoringWorker(QObject):
-    """Выполняет сбор системных показателей в отдельном потоке."""
+    """Выполняет сбор системных показателей в отдельном потоке"""
 
     snapshot_ready = Signal(object)
     error_occurred = Signal(str)
@@ -27,7 +27,10 @@ class MonitoringWorker(QObject):
 
     @Slot()
     def start(self) -> None:
-        """Запускает мониторинг."""
+        """Запускает мониторинг"""
+
+        if self._is_finished:
+            return
 
         try:
             self._timer = QTimer(self)
@@ -45,7 +48,7 @@ class MonitoringWorker(QObject):
 
     @Slot()
     def _collect(self) -> None:
-        """Собирает данные и отправляет снимок системы."""
+        """Собирает данные и отправляет снимок системы"""
 
         if self._is_finished:
             return
@@ -60,12 +63,12 @@ class MonitoringWorker(QObject):
 
     @Slot()
     def stop(self) -> None:
-        """Останавливает мониторинг."""
+        """Останавливает мониторинг"""
 
         self._shutdown()
 
     def _shutdown(self) -> None:
-        """Завершает работу worker."""
+        """Завершает работу worker"""
 
         if self._is_finished:
             return
@@ -74,6 +77,8 @@ class MonitoringWorker(QObject):
 
         if self._timer is not None:
             self._timer.stop()
+            self._timer.deleteLater()
+            self._timer = None
 
         if self._service_started:
             try:

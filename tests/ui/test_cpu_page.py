@@ -20,7 +20,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 @pytest.fixture(scope="session")
 def qapp() -> QApplication:
-    """Создаёт QApplication для GUI-тестов."""
+    """Создаёт QApplication для GUI-тестов"""
 
     app = QApplication.instance()
 
@@ -34,7 +34,7 @@ def qapp() -> QApplication:
 
 @pytest.fixture
 def cpu_page(qapp: QApplication) -> CPUPage:
-    """Создаёт страницу CPU для каждого теста."""
+    """Создаёт страницу CPU для каждого теста"""
 
     page = CPUPage()
 
@@ -46,7 +46,7 @@ def cpu_page(qapp: QApplication) -> CPUPage:
 
 @pytest.fixture
 def system_snapshot() -> SystemSnapshot:
-    """Создаёт тестовый снимок системы."""
+    """Создаёт тестовый снимок системы"""
 
     return SystemSnapshot(
         timestamp=datetime.now(),
@@ -74,7 +74,7 @@ def system_snapshot() -> SystemSnapshot:
 
 
 def test_cpu_page_creation(cpu_page: CPUPage) -> None:
-    """Проверяет создание основных элементов страницы."""
+    """Проверяет создание основных элементов страницы"""
 
     assert cpu_page._usage_value.text() == "—"
 
@@ -92,7 +92,7 @@ def test_update_snapshot(
     cpu_page: CPUPage,
     system_snapshot: SystemSnapshot,
 ) -> None:
-    """Проверяет обновление всех характеристик CPU."""
+    """Проверяет обновление всех характеристик CPU"""
 
     cpu_page.update_snapshot(system_snapshot)
 
@@ -113,7 +113,7 @@ def test_update_snapshot(
 def test_update_snapshot_with_missing_data(
     cpu_page: CPUPage,
 ) -> None:
-    """Проверяет обработку отсутствующих характеристик CPU."""
+    """Проверяет обработку отсутствующих характеристик CPU"""
 
     snapshot = SystemSnapshot(
         timestamp=datetime.now(),
@@ -167,7 +167,7 @@ def test_format_frequency(
     value: float | None,
     expected: str,
 ) -> None:
-    """Проверяет преобразование частоты процессора."""
+    """Проверяет преобразование частоты процессора"""
 
     assert CPUPage._format_frequency(value) == expected
 
@@ -187,7 +187,7 @@ def test_format_cache(
     value: int | None,
     expected: str,
 ) -> None:
-    """Проверяет преобразование размера L3 Cache."""
+    """Проверяет преобразование размера L3 Cache"""
 
     assert CPUPage._format_cache(value) == expected
 
@@ -196,7 +196,7 @@ def test_graph_receives_cpu_usage(
     cpu_page: CPUPage,
     system_snapshot: SystemSnapshot,
 ) -> None:
-    """Проверяет передачу загрузки CPU в график."""
+    """Проверяет передачу загрузки CPU в график"""
 
     cpu_page.update_snapshot(system_snapshot)
 
@@ -207,7 +207,7 @@ def test_graph_accumulates_history(
     cpu_page: CPUPage,
     system_snapshot: SystemSnapshot,
 ) -> None:
-    """Проверяет накопление истории загрузки CPU."""
+    """Проверяет накопление истории загрузки CPU"""
 
     cpu_page.update_snapshot(system_snapshot)
     cpu_page.update_snapshot(system_snapshot)
@@ -218,7 +218,7 @@ def test_graph_accumulates_history(
 def test_scroll_area_has_dark_theme(
     cpu_page: CPUPage,
 ) -> None:
-    """Проверяет оформление области прокрутки."""
+    """Проверяет оформление области прокрутки"""
 
     stylesheet = cpu_page._scroll_area.styleSheet()
 

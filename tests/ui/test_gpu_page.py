@@ -14,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 @pytest.fixture(scope="session")
 def qapp() -> QApplication:
-    """Создаёт QApplication для тестирования PySide6."""
+    """Создаёт QApplication для тестирования PySide6"""
     app = QApplication.instance()
 
     if app is None:
@@ -25,7 +25,7 @@ def qapp() -> QApplication:
 
 @pytest.fixture
 def gpu_page(qapp: QApplication) -> GPUPage:
-    """Создаёт страницу GPU для отдельного теста."""
+    """Создаёт страницу GPU для отдельного теста"""
     page = GPUPage()
     yield page
     page.close()
@@ -35,12 +35,12 @@ def gpu_page(qapp: QApplication) -> GPUPage:
 def create_snapshot(
     gpu: GPUInfo | None,
 ) -> SimpleNamespace:
-    """Создаёт объект снимка системы с заданными данными GPU."""
+    """Создаёт объект снимка системы с заданными данными GPU"""
     return SimpleNamespace(gpu=gpu)
 
 
 def get_page_texts(page: GPUPage) -> list[str]:
-    """Возвращает текст всех QLabel на странице."""
+    """Возвращает текст всех QLabel на странице"""
     return [
         label.text()
         for label in page.findChildren(QLabel)
@@ -48,7 +48,7 @@ def get_page_texts(page: GPUPage) -> list[str]:
 
 
 def test_gpu_page_initialization(gpu_page: GPUPage) -> None:
-    """Страница GPU создаётся с необходимыми графиками."""
+    """Страница GPU создаётся с необходимыми графиками"""
     assert gpu_page._gpu_graph is not None
     assert gpu_page._vram_graph is not None
 
@@ -57,7 +57,7 @@ def test_gpu_page_initialization(gpu_page: GPUPage) -> None:
 
 
 def test_update_snapshot_with_gpu_data(gpu_page: GPUPage) -> None:
-    """Страница отображает полученные данные видеокарты."""
+    """Страница отображает полученные данные видеокарты"""
     gpu = GPUInfo(
         name="NVIDIA GeForce RTX 5060",
         gpu_usage=35.0,
@@ -77,7 +77,7 @@ def test_update_snapshot_with_gpu_data(gpu_page: GPUPage) -> None:
 
 
 def test_gpu_usage_graph_updates(gpu_page: GPUPage) -> None:
-    """График загрузки GPU получает новые значения."""
+    """График загрузки GPU получает новые значения"""
     first_gpu = GPUInfo(
         name="NVIDIA GeForce RTX 5060",
         gpu_usage=25.0,
@@ -99,7 +99,7 @@ def test_gpu_usage_graph_updates(gpu_page: GPUPage) -> None:
 
 
 def test_vram_usage_graph_updates(gpu_page: GPUPage) -> None:
-    """График VRAM отображает процент занятой видеопамяти."""
+    """График VRAM отображает процент занятой видеопамяти"""
     gpu = GPUInfo(
         name="NVIDIA GeForce RTX 5060",
         gpu_usage=10.0,
@@ -113,7 +113,7 @@ def test_vram_usage_graph_updates(gpu_page: GPUPage) -> None:
 
 
 def test_update_snapshot_without_gpu(gpu_page: GPUPage) -> None:
-    """При отсутствии GPU страница сбрасывает показатели."""
+    """При отсутствии GPU страница сбрасывает показатели"""
     gpu = GPUInfo(
         name="NVIDIA GeForce RTX 5060",
         gpu_usage=50.0,
@@ -135,7 +135,7 @@ def test_update_snapshot_without_gpu(gpu_page: GPUPage) -> None:
 def test_update_snapshot_with_zero_vram_total(
     gpu_page: GPUPage,
 ) -> None:
-    """При неизвестном объёме VRAM график видеопамяти очищается."""
+    """При неизвестном объёме VRAM график видеопамяти очищается"""
     gpu = GPUInfo(
         name="NVIDIA GeForce RTX 5060",
         gpu_usage=20.0,
@@ -156,7 +156,7 @@ def test_update_snapshot_with_zero_vram_total(
 def test_gpu_usage_is_clamped_to_valid_range(
     gpu_page: GPUPage,
 ) -> None:
-    """Загрузка GPU ограничивается диапазоном от 0 до 100."""
+    """Загрузка GPU ограничивается диапазоном от 0 до 100"""
     gpu = GPUInfo(
         name="NVIDIA GeForce RTX 5060",
         gpu_usage=150.0,

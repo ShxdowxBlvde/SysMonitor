@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
 
 
 class MetricCard(QFrame):
-    """Карточка для отображения системного показателя."""
+    """Карточка для отображения системного показателя"""
 
     def __init__(
         self,
@@ -27,7 +27,7 @@ class MetricCard(QFrame):
         self._setup_ui(title, subtitle)
 
     def _setup_ui(self, title: str, subtitle: str) -> None:
-        """Создаёт структуру карточки."""
+        """Создаёт структуру карточки"""
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 16, 18, 16)
@@ -57,12 +57,12 @@ class MetricCard(QFrame):
         layout.addWidget(self._subtitle_label)
 
     def set_value(self, value: str | int | float) -> None:
-        """Изменяет основное значение."""
+        """Изменяет основное значение"""
 
         self._value_label.setText(str(value))
 
     def set_subtitle(self, subtitle: str) -> None:
-        """Изменяет дополнительную информацию."""
+        """Изменяет дополнительную информацию"""
 
         self._subtitle_label.setText(subtitle)
 
@@ -71,7 +71,7 @@ class MetricCard(QFrame):
         value: str | int | float,
         subtitle: str,
     ) -> None:
-        """Обновляет значение и дополнительную информацию."""
+        """Обновляет значение и дополнительную информацию"""
 
         self.set_value(value)
         self.set_subtitle(subtitle)

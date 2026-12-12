@@ -17,7 +17,7 @@ from sysmonitor.ui.widgets.graph_widget import GraphWidget
 
 
 class GPUPage(QWidget):
-    """Страница мониторинга видеокарты."""
+    """Страница мониторинга видеокарты"""
 
     def __init__(self) -> None:
         super().__init__()
@@ -28,7 +28,7 @@ class GPUPage(QWidget):
         self._setup_ui()
 
     def _setup_ui(self) -> None:
-        """Создаёт основную структуру страницы."""
+        """Создаёт основную структуру страницы"""
 
         outer_layout = QVBoxLayout(self)
         outer_layout.setContentsMargins(0, 0, 0, 0)
@@ -117,7 +117,7 @@ class GPUPage(QWidget):
         self,
         parent_layout: QVBoxLayout,
     ) -> None:
-        """Создаёт блок общей информации о видеокарте."""
+        """Создаёт блок общей информации о видеокарте"""
 
         card = self._create_card()
         card.setMinimumHeight(120)
@@ -188,7 +188,7 @@ class GPUPage(QWidget):
         self,
         parent_layout: QVBoxLayout,
     ) -> None:
-        """Создаёт карточки характеристик видеопамяти."""
+        """Создаёт карточки характеристик видеопамяти"""
 
         metrics_layout = QGridLayout()
         metrics_layout.setSpacing(10)
@@ -233,7 +233,7 @@ class GPUPage(QWidget):
         row: int,
         column: int,
     ) -> QLabel:
-        """Создаёт отдельную карточку характеристики."""
+        """Создаёт отдельную карточку характеристики"""
 
         card = self._create_card()
         card.setMinimumHeight(85)
@@ -262,7 +262,7 @@ class GPUPage(QWidget):
         self,
         parent_layout: QVBoxLayout,
     ) -> None:
-        """Создаёт графики загрузки GPU и видеопамяти."""
+        """Создаёт графики загрузки GPU и видеопамяти"""
 
         graphs_layout = QGridLayout()
         graphs_layout.setSpacing(10)
@@ -290,7 +290,7 @@ class GPUPage(QWidget):
 
     @staticmethod
     def _create_card() -> QFrame:
-        """Создаёт стандартную карточку страницы."""
+        """Создаёт стандартную карточку страницы"""
 
         card = QFrame()
         card.setObjectName("HardwareCard")
@@ -303,7 +303,7 @@ class GPUPage(QWidget):
 
     @staticmethod
     def _format_vram(value: int) -> str:
-        """Преобразует объём VRAM из MB в GB."""
+        """Преобразует объём VRAM из MB в GB"""
 
         if value < 0:
             return "Not reported"
@@ -315,7 +315,7 @@ class GPUPage(QWidget):
         vram_used: int,
         vram_total: int,
     ) -> float:
-        """Вычисляет процент использования видеопамяти."""
+        """Вычисляет процент использования видеопамяти"""
 
         if vram_total <= 0:
             return 0.0
@@ -325,7 +325,7 @@ class GPUPage(QWidget):
         return max(0.0, min(usage, 100.0))
 
     def _reset_gpu_data(self) -> None:
-        """Сбрасывает показатели, если GPU недоступна."""
+        """Сбрасывает показатели, если GPU недоступна"""
 
         self._status_label.setText("GPU unavailable")
 
@@ -344,7 +344,7 @@ class GPUPage(QWidget):
         self._vram_graph.set_data([])
 
     def _update_gpu(self, gpu: GPUInfo) -> None:
-        """Обновляет показатели видеокарты."""
+        """Обновляет показатели видеокарты"""
 
         self._status_label.setText("Monitoring")
 
@@ -401,7 +401,7 @@ class GPUPage(QWidget):
         self,
         snapshot: SystemSnapshot,
     ) -> None:
-        """Обновляет страницу данными системного снимка."""
+        """Обновляет страницу данными системного снимка"""
 
         gpu = snapshot.gpu
 
