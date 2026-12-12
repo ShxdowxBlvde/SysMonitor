@@ -15,7 +15,7 @@ from sysmonitor.ui.widgets.metric_card import MetricCard
 
 
 class DashboardPage(QWidget):
-    """Главная страница мониторинга системы."""
+    """Главная страница мониторинга системы"""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -35,7 +35,7 @@ class DashboardPage(QWidget):
         self._setup_ui()
 
     def _setup_ui(self) -> None:
-        """Создаёт интерфейс главной страницы."""
+        """Создаёт интерфейс главной страницы"""
 
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 10, 0, 0)
@@ -113,7 +113,7 @@ class DashboardPage(QWidget):
 
     @staticmethod
     def _create_info_panel(title: str) -> tuple[QFrame, QLabel]:
-        """Создаёт информационную панель."""
+        """Создаёт информационную панель"""
 
         panel = QFrame()
         panel.setObjectName("HardwareCard")
@@ -137,7 +137,7 @@ class DashboardPage(QWidget):
         return panel, info_label
 
     def update_snapshot(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет интерфейс данными снимка системы."""
+        """Обновляет интерфейс данными снимка системы"""
 
         self._update_cpu(snapshot)
         self._update_ram(snapshot)
@@ -145,7 +145,7 @@ class DashboardPage(QWidget):
         self._update_hardware(snapshot)
 
     def _update_cpu(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет показатели процессора."""
+        """Обновляет показатели процессора"""
 
         cpu_usage = snapshot.cpu.cpu_usage
 
@@ -165,7 +165,7 @@ class DashboardPage(QWidget):
         )
 
     def _update_ram(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет показатели оперативной памяти."""
+        """Обновляет показатели оперативной памяти"""
 
         ram_used = snapshot.ram.ram_used
         ram_total = snapshot.ram.ram_total
@@ -185,7 +185,7 @@ class DashboardPage(QWidget):
         )
 
     def _update_gpu(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет показатели видеокарты."""
+        """Обновляет показатели видеокарты"""
 
         gpu = snapshot.gpu
 
@@ -213,7 +213,7 @@ class DashboardPage(QWidget):
         self._gpu_info_label.setText(gpu.name)
 
     def _update_hardware(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет информацию о накопителях."""
+        """Обновляет информацию о накопителях"""
 
         if not snapshot.disks:
             self._disk_info_label.setText("No disks detected")
@@ -222,8 +222,8 @@ class DashboardPage(QWidget):
         disk_lines = []
 
         for disk in snapshot.disks:
-            used_gb = disk.used / (1024 ** 3)
-            total_gb = disk.total / (1024 ** 3)
+            used_gb = disk.used / 1024 
+            total_gb = disk.total / 1024
 
             disk_lines.append(
                 f"{disk.mountpoint}: {disk.percent:.1f}% "

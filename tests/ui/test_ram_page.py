@@ -34,7 +34,7 @@ def app() -> QApplication:
 
 @pytest.fixture
 def ram_page(app: QApplication) -> RAMPage:
-    """Создаёт страницу RAM для тестирования."""
+    """Создаёт страницу RAM для тестирования"""
 
     page = RAMPage()
     yield page
@@ -46,7 +46,7 @@ def ram_page(app: QApplication) -> RAMPage:
 
 @pytest.fixture
 def ram_modules() -> list[RAMModuleInfo]:
-    """Возвращает тестовые характеристики модулей RAM."""
+    """Возвращает тестовые характеристики модулей RAM"""
 
     return [
         RAMModuleInfo(
@@ -70,7 +70,7 @@ def ram_modules() -> list[RAMModuleInfo]:
 def snapshot(
     ram_modules: list[RAMModuleInfo],
 ) -> SystemSnapshot:
-    """Возвращает тестовый снимок состояния системы."""
+    """Возвращает тестовый снимок состояния системы"""
 
     return SystemSnapshot(
         timestamp=datetime.now(),
@@ -84,8 +84,8 @@ def snapshot(
             l3_cache=32 * 1024**2,
         ),
         ram=RAMInfo(
-            ram_used=8 * 1024**3,
-            ram_total=16 * 1024**3,
+            ram_used=8192,
+            ram_total=16384,
         ),
         ram_static=RAMStaticInfo(
             modules=ram_modules,
@@ -96,7 +96,7 @@ def snapshot(
 
 
 def test_page_creation(ram_page: RAMPage) -> None:
-    """Проверяет создание страницы."""
+    """Проверяет создание страницы"""
 
     assert ram_page.objectName() == "RAMPage"
     assert ram_page._scroll_area is not None
@@ -107,7 +107,7 @@ def test_update_snapshot(
     ram_page: RAMPage,
     snapshot: SystemSnapshot,
 ) -> None:
-    """Проверяет обновление основных показателей RAM."""
+    """Проверяет обновление основных показателей RAM"""
 
     ram_page.update_snapshot(snapshot)
 
@@ -122,7 +122,7 @@ def test_update_snapshot(
 def test_update_snapshot_with_empty_modules(
     ram_page: RAMPage,
 ) -> None:
-    """Проверяет обработку отсутствующих характеристик модулей."""
+    """Проверяет обработку отсутствующих характеристик модулей"""
 
     snapshot = SystemSnapshot(
         timestamp=datetime.now(),
@@ -152,7 +152,7 @@ def test_update_snapshot_with_empty_modules(
 
 
 def test_calculate_usage() -> None:
-    """Проверяет вычисление процента использования памяти."""
+    """Проверяет вычисление процента использования памяти"""
 
     assert RAMPage._calculate_usage(8, 16) == 50.0
     assert RAMPage._calculate_usage(0, 16) == 0.0
@@ -175,7 +175,7 @@ def test_format_capacity(
     value: int | None,
     expected: str,
 ) -> None:
-    """Проверяет форматирование объёма памяти."""
+    """Проверяет форматирование объёма памяти"""
 
     assert RAMPage._format_capacity(value) == expected
 
@@ -196,7 +196,7 @@ def test_get_module_frequency(
     configured_speed: int | None,
     expected: str,
 ) -> None:
-    """Проверяет выбор частоты отдельного модуля."""
+    """Проверяет выбор частоты отдельного модуля"""
 
     module = RAMModuleInfo(
         capacity=8 * 1024**3,
@@ -212,13 +212,13 @@ def test_get_module_frequency(
 def test_get_memory_frequency(
     ram_modules: list[RAMModuleInfo],
 ) -> None:
-    """Проверяет определение общей частоты модулей."""
+    """Проверяет определение общей частоты модулей"""
 
     assert RAMPage._get_memory_frequency(ram_modules) == "3200 MHz"
 
 
 def test_get_memory_frequency_with_different_speeds() -> None:
-    """Проверяет обработку модулей с разными частотами."""
+    """Проверяет обработку модулей с разными частотами"""
 
     modules = [
         RAMModuleInfo(
@@ -241,7 +241,7 @@ def test_get_memory_frequency_with_different_speeds() -> None:
 
 
 def test_get_memory_frequency_without_reported_speed() -> None:
-    """Проверяет отсутствие данных о частоте."""
+    """Проверяет отсутствие данных о частоте"""
 
     modules = [
         RAMModuleInfo(
@@ -260,7 +260,7 @@ def test_graph_receives_usage(
     ram_page: RAMPage,
     snapshot: SystemSnapshot,
 ) -> None:
-    """Проверяет передачу процента использования в график."""
+    """Проверяет передачу процента использования в график"""
 
     ram_page.update_snapshot(snapshot)
 
@@ -271,7 +271,7 @@ def test_graph_accumulates_history(
     ram_page: RAMPage,
     snapshot: SystemSnapshot,
 ) -> None:
-    """Проверяет накопление истории использования RAM."""
+    """Проверяет накопление истории использования RAM"""
 
     ram_page.update_snapshot(snapshot)
     ram_page.update_snapshot(snapshot)
@@ -285,7 +285,7 @@ def test_modules_are_displayed(
     ram_page: RAMPage,
     snapshot: SystemSnapshot,
 ) -> None:
-    """Проверяет отображение всех установленных модулей."""
+    """Проверяет отображение всех установленных модулей"""
 
     ram_page.update_snapshot(snapshot)
 
@@ -296,7 +296,7 @@ def test_modules_are_replaced_on_update(
     ram_page: RAMPage,
     snapshot: SystemSnapshot,
 ) -> None:
-    """Проверяет, что повторное обновление не дублирует модули."""
+    """Проверяет, что повторное обновление не дублирует модули"""
 
     ram_page.update_snapshot(snapshot)
     ram_page.update_snapshot(snapshot)
@@ -307,7 +307,7 @@ def test_modules_are_replaced_on_update(
 def test_scroll_area_uses_dark_theme(
     ram_page: RAMPage,
 ) -> None:
-    """Проверяет оформление области прокрутки."""
+    """Проверяет оформление области прокрутки"""
 
     assert (
         ram_page._scroll_area.verticalScrollBarPolicy()

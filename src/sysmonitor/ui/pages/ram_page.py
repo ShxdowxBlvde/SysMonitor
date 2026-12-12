@@ -16,7 +16,7 @@ from sysmonitor.ui.widgets.graph_widget import GraphWidget
 
 
 class RAMPage(QWidget):
-    """Страница мониторинга оперативной памяти."""
+    """Страница мониторинга оперативной памяти"""
 
     def __init__(self) -> None:
         super().__init__()
@@ -27,7 +27,7 @@ class RAMPage(QWidget):
         self._setup_ui()
 
     def _setup_ui(self) -> None:
-        """Создаёт основную структуру страницы."""
+        """Создаёт основную структуру страницы"""
 
         outer_layout = QVBoxLayout(self)
         outer_layout.setContentsMargins(0, 0, 0, 0)
@@ -113,7 +113,7 @@ class RAMPage(QWidget):
         outer_layout.addWidget(self._scroll_area)
 
     def _create_overview(self, parent_layout: QVBoxLayout) -> None:
-        """Создаёт блок общей информации об оперативной памяти."""
+        """Создаёт блок общей информации об оперативной памяти"""
 
         card = self._create_card()
         card.setMinimumHeight(120)
@@ -172,7 +172,7 @@ class RAMPage(QWidget):
         parent_layout.addWidget(card)
 
     def _create_metrics(self, parent_layout: QVBoxLayout) -> None:
-        """Создаёт карточки основных характеристик RAM."""
+        """Создаёт карточки основных характеристик RAM"""
 
         metrics_layout = QGridLayout()
         metrics_layout.setSpacing(10)
@@ -210,7 +210,7 @@ class RAMPage(QWidget):
         row: int,
         column: int,
     ) -> QLabel:
-        """Создаёт отдельную карточку характеристики."""
+        """Создаёт отдельную карточку характеристики"""
 
         card = self._create_card()
         card.setMinimumHeight(82)
@@ -236,7 +236,7 @@ class RAMPage(QWidget):
         return value_label
 
     def _create_graph(self, parent_layout: QVBoxLayout) -> None:
-        """Создаёт график использования оперативной памяти."""
+        """Создаёт график использования оперативной памяти"""
 
         graph_card = self._create_card()
         graph_card.setMinimumHeight(270)
@@ -257,7 +257,7 @@ class RAMPage(QWidget):
         self,
         parent_layout: QVBoxLayout,
     ) -> None:
-        """Создаёт блок характеристик установленных модулей RAM."""
+        """Создаёт блок характеристик установленных модулей RAM"""
 
         card = self._create_card()
 
@@ -290,7 +290,7 @@ class RAMPage(QWidget):
         index: int,
         module: RAMModuleInfo,
     ) -> None:
-        """Добавляет строку с характеристиками одного модуля RAM."""
+        """Добавляет строку с характеристиками одного модуля RAM"""
 
         row = QHBoxLayout()
         row.setSpacing(12)
@@ -323,7 +323,7 @@ class RAMPage(QWidget):
         layout.addLayout(row)
 
     def _clear_modules(self) -> None:
-        """Удаляет предыдущие строки модулей."""
+        """Удаляет предыдущие строки модулей"""
 
         while self._modules_layout.count():
             item = self._modules_layout.takeAt(0)
@@ -343,7 +343,7 @@ class RAMPage(QWidget):
 
     @staticmethod
     def _create_card() -> QFrame:
-        """Создаёт стандартную карточку страницы."""
+        """Создаёт стандартную карточку страницы"""
 
         card = QFrame()
         card.setObjectName("HardwareCard")
@@ -355,7 +355,7 @@ class RAMPage(QWidget):
 
     @staticmethod
     def _format_capacity(value: int | None) -> str:
-        """Преобразует объём памяти из байтов в GB."""
+        """Преобразует объём памяти из байтов в GB"""
 
         if value is None or value <= 0:
             return "Not reported"
@@ -364,7 +364,7 @@ class RAMPage(QWidget):
 
     @staticmethod
     def _format_runtime_capacity(value: int | None) -> str:
-        """Преобразует объём используемой RAM из MB в GB."""
+        """Преобразует объём используемой RAM из MB в GB"""
 
         if value is None or value <= 0:
             return "Not reported"
@@ -373,7 +373,7 @@ class RAMPage(QWidget):
 
     @staticmethod
     def _get_module_frequency(module: RAMModuleInfo) -> str:
-        """Возвращает наиболее актуальную доступную частоту модуля."""
+        """Возвращает наиболее актуальную доступную частоту модуля"""
 
         frequency = module.configured_speed or module.speed
 
@@ -384,7 +384,7 @@ class RAMPage(QWidget):
 
     @staticmethod
     def _get_memory_frequency(modules: list[RAMModuleInfo]) -> str:
-        """Определяет общую частоту установленных модулей."""
+        """Определяет общую частоту установленных модулей"""
 
         frequencies = {
             module.configured_speed or module.speed
@@ -403,7 +403,7 @@ class RAMPage(QWidget):
 
     @staticmethod
     def _calculate_usage(ram_used: int, ram_total: int) -> float:
-        """Вычисляет процент использования оперативной памяти."""
+        """Вычисляет процент использования оперативной памяти"""
 
         if ram_total <= 0:
             return 0.0
@@ -411,7 +411,7 @@ class RAMPage(QWidget):
         return max(0.0, min(ram_used / ram_total * 100, 100.0))
 
     def update_snapshot(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет данные страницы."""
+        """Обновляет данные страницы"""
 
         ram = snapshot.ram
         modules = snapshot.ram_static.modules
@@ -421,9 +421,6 @@ class RAMPage(QWidget):
             ram.ram_total,
         )
 
-        # ram_used и ram_total приходят из RAMCollector в MB.
-        # Для них используем отдельное преобразование, не затрагивая
-        # capacity модулей, которое хранится в байтах.
         used = self._format_runtime_capacity(ram.ram_used)
         total = self._format_runtime_capacity(ram.ram_total)
 

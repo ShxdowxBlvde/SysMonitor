@@ -14,7 +14,7 @@ from sysmonitor.ui.styles import COLORS
 
 
 class GraphWidget(QFrame):
-    """Виджет графика для отображения истории системных показателей."""
+    """Виджет графика для отображения истории системных показателей"""
 
     MAX_POINTS = 60
 
@@ -58,12 +58,10 @@ class GraphWidget(QFrame):
         plot_item = self._plot_widget.getPlotItem()
         view_box = self._plot_widget.getViewBox()
 
-        # Убираем кнопки Auto Range и контекстное меню.
         plot_item.hideButtons()
         plot_item.setMenuEnabled(False)
         view_box.setMenuEnabled(False)
 
-        # Полностью отключаем взаимодействие мышью.
         view_box.setMouseEnabled(x=False, y=False)
 
         self._plot_widget.setContextMenuPolicy(
@@ -115,13 +113,13 @@ class GraphWidget(QFrame):
         layout.addWidget(self._plot_widget, stretch=1)
 
     def set_data(self, values: list[float]) -> None:
-        """Полностью заменяет данные графика."""
+        """Полностью заменяет данные графика"""
 
         self._values = values[-self.MAX_POINTS:]
         self._update_curve()
 
     def add_value(self, value: float) -> None:
-        """Добавляет новое значение на график."""
+        """Добавляет новое значение на график"""
 
         self._values.append(value)
 
@@ -131,7 +129,7 @@ class GraphWidget(QFrame):
         self._update_curve()
 
     def _update_curve(self) -> None:
-        """Обновляет линию графика."""
+        """Обновляет линию графика"""
 
         x_values = list(range(len(self._values)))
 

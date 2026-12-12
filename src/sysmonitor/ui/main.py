@@ -15,7 +15,7 @@ from sysmonitor.ui.styles import get_stylesheet
 
 
 def main() -> None:
-    """Создаёт зависимости и запускает SysMonitor."""
+    """Создаёт зависимости и запускает SysMonitor"""
 
     app = QApplication(sys.argv)
     app.setApplicationName("SysMonitor")

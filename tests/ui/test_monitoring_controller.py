@@ -1,4 +1,3 @@
-
 from collections.abc import Generator
 from typing import Any
 from unittest.mock import Mock
@@ -6,7 +5,6 @@ from unittest.mock import Mock
 import pytest
 from PySide6.QtCore import (
     QCoreApplication,
-    QEvent,
     QEventLoop,
     QTimer,
     SignalInstance,
@@ -23,8 +21,10 @@ class SignalCollector:
 
     def __init__(self, signal: SignalInstance) -> None:
         self.received: list[tuple[Any, ...]] = []
+        self._signal = signal
         self._loop = QEventLoop()
-        signal.connect(self._on_signal)
+        self._connected = True
+        self._signal.connect(self._on_signal)
 
     def _on_signal(self, *args: Any) -> None:
         self.received.append(args)
@@ -33,19 +33,25 @@ class SignalCollector:
             self._loop.quit()
 
     def wait(self, timeout: int = 2000) -> bool:
-        if self.received:
-            return True
+        try:
+            if self.received:
+                return True
 
-        timer = QTimer()
-        timer.setSingleShot(True)
-        timer.timeout.connect(self._loop.quit)
-        timer.start(timeout)
+            QTimer.singleShot(timeout, self._loop.quit)
+            self._loop.exec()
 
-        self._loop.exec()
+            return bool(self.received)
+        finally:
+            self.close()
 
-        timer.stop()
-
-        return bool(self.received)
+    def close(self) -> None:
+        if not self._connected:
+            return
+        self._connected = False
+        try:
+            self._signal.disconnect(self._on_signal)
+        except (RuntimeError, TypeError):
+            pass
 
 
 @pytest.fixture
@@ -70,14 +76,9 @@ def controller(
 
     if ctrl._thread is not None:
         stopped_collector = SignalCollector(ctrl.monitoring_stopped)
+        ctrl.shutdown(2000)
+        stopped_collector.close()
 
-        ctrl.stop()
-        stopped_collector.wait(2000)
-
-    QCoreApplication.sendPostedEvents(
-        None,
-        QEvent.Type.DeferredDelete,
-    )
     qt_app.processEvents()
 
 
@@ -103,11 +104,6 @@ def test_start_creates_thread_and_receives_snapshot(
     controller.stop()
 
     assert stopped_collector.wait()
-
-    QCoreApplication.sendPostedEvents(
-        None,
-        QEvent.Type.DeferredDelete,
-    )
     qt_app.processEvents()
 
     monitoring_service.stop.assert_called_once()
@@ -123,10 +119,12 @@ def test_stop_without_start_emits_monitoring_stopped(
 
     stopped_collector = SignalCollector(controller.monitoring_stopped)
 
-    controller.stop()
-
-    assert len(stopped_collector.received) == 1
-    assert controller._thread is None
+    try:
+        controller.stop()
+        assert len(stopped_collector.received) == 1
+        assert controller._thread is None
+    finally:
+        stopped_collector.close()
 
 
 def test_start_error_is_forwarded_and_thread_stops(
@@ -152,10 +150,6 @@ def test_start_error_is_forwarded_and_thread_stops(
 
     assert "Service startup failed" in error_collector.received[0][0]
 
-    QCoreApplication.sendPostedEvents(
-        None,
-        QEvent.Type.DeferredDelete,
-    )
     qt_app.processEvents()
 
     monitoring_service.start.assert_called_once()

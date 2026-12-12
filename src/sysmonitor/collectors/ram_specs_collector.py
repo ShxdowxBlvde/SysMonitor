@@ -6,7 +6,7 @@ from sysmonitor.core.models import RAMModuleInfo, RAMStaticInfo
 
 
 class RAMSpecsCollector:
-    """Сбор статических характеристик оперативной памяти."""
+    """Сбор статических характеристик оперативной памяти"""
 
     def collect(self) -> RAMStaticInfo:
         command = (

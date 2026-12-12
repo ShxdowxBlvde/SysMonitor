@@ -17,7 +17,7 @@ from sysmonitor.ui.widgets.graph_widget import GraphWidget
 
 
 class CPUPage(QWidget):
-    """Страница мониторинга процессора."""
+    """Страница мониторинга процессора"""
 
     def __init__(self) -> None:
         super().__init__()
@@ -28,7 +28,7 @@ class CPUPage(QWidget):
         self._setup_ui()
 
     def _setup_ui(self) -> None:
-        """Создаёт основную структуру страницы."""
+        """Создаёт основную структуру страницы"""
 
         outer_layout = QVBoxLayout(self)
         outer_layout.setContentsMargins(0, 0, 0, 0)
@@ -115,7 +115,7 @@ class CPUPage(QWidget):
         outer_layout.addWidget(self._scroll_area)
 
     def _create_overview(self, parent_layout: QVBoxLayout) -> None:
-        """Создаёт блок общей информации о процессоре."""
+        """Создаёт блок общей информации о процессоре"""
 
         card = self._create_card()
         card.setMinimumHeight(120)
@@ -177,7 +177,7 @@ class CPUPage(QWidget):
         parent_layout.addWidget(card)
 
     def _create_metrics(self, parent_layout: QVBoxLayout) -> None:
-        """Создаёт карточки основных характеристик CPU."""
+        """Создаёт карточки основных характеристик CPU"""
 
         metrics_layout = QGridLayout()
         metrics_layout.setSpacing(10)
@@ -222,7 +222,7 @@ class CPUPage(QWidget):
         row: int,
         column: int,
     ) -> QLabel:
-        """Создаёт отдельную карточку характеристики."""
+        """Создаёт отдельную карточку характеристики"""
 
         card = self._create_card()
         card.setMinimumHeight(82)
@@ -248,7 +248,7 @@ class CPUPage(QWidget):
         return value_label
 
     def _create_graph(self, parent_layout: QVBoxLayout) -> None:
-        """Создаёт график загрузки процессора."""
+        """Создаёт график загрузки процессора"""
 
         graph_card = self._create_card()
         graph_card.setMinimumHeight(270)
@@ -270,7 +270,7 @@ class CPUPage(QWidget):
         self,
         parent_layout: QVBoxLayout,
     ) -> None:
-        """Создаёт блок дополнительных характеристик процессора."""
+        """Создаёт блок дополнительных характеристик процессора"""
 
         card = self._create_card()
 
@@ -300,7 +300,7 @@ class CPUPage(QWidget):
         layout: QVBoxLayout,
         title: str,
     ) -> QLabel:
-        """Добавляет строку характеристики."""
+        """Добавляет строку характеристики"""
 
         row = QHBoxLayout()
         row.setSpacing(12)
@@ -327,7 +327,7 @@ class CPUPage(QWidget):
 
     @staticmethod
     def _create_card() -> QFrame:
-        """Создаёт стандартную карточку страницы."""
+        """Создаёт стандартную карточку страницы"""
 
         card = QFrame()
         card.setObjectName("HardwareCard")
@@ -339,7 +339,7 @@ class CPUPage(QWidget):
 
     @staticmethod
     def _format_frequency(value: float | None) -> str:
-        """Преобразует частоту из MHz в GHz."""
+        """Преобразует частоту из MHz в GHz"""
 
         if value is None or value <= 0:
             return "Not reported"
@@ -348,7 +348,7 @@ class CPUPage(QWidget):
 
     @staticmethod
     def _format_cache(value: int | None) -> str:
-        """Преобразует размер кэша из байтов в MB."""
+        """Преобразует размер кэша из байтов в MB"""
 
         if value is None or value <= 0:
             return "Not reported"
@@ -356,7 +356,7 @@ class CPUPage(QWidget):
         return f"{value / (1024 ** 2):.0f} MB"
 
     def update_snapshot(self, snapshot: SystemSnapshot) -> None:
-        """Обновляет данные страницы."""
+        """Обновляет данные страницы"""
 
         cpu = snapshot.cpu
         cpu_static = snapshot.cpu_static

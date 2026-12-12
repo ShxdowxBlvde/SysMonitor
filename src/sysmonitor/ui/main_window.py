@@ -15,13 +15,16 @@ from sysmonitor.services.monitoring_service import MonitoringService
 from sysmonitor.ui.controllers.monitoring_controller import (
     MonitoringController,
 )
+
 from sysmonitor.ui.pages.cpu_page import CPUPage
 from sysmonitor.ui.pages.dashboard_page import DashboardPage
+from sysmonitor.ui.pages.gpu_page import GPUPage
 from sysmonitor.ui.pages.ram_page import RAMPage
+from sysmonitor.ui.pages.disk_page import DiskPage
 
 
 class MainWindow(QMainWindow):
-    """Главное окно приложения SysMonitor."""
+    """Главное окно приложения SysMonitor"""
 
     def __init__(self, monitoring_service: MonitoringService) -> None:
         super().__init__()
@@ -37,7 +40,10 @@ class MainWindow(QMainWindow):
 
         self._dashboard_page: DashboardPage
         self._cpu_page: CPUPage
+        self._gpu_page: GPUPage
         self._ram_page: RAMPage
+        self._disk_page: DiskPage
+
         self._stacked_widget: QStackedWidget
         self._page_title: QLabel
         self._page_subtitle: QLabel
@@ -59,24 +65,34 @@ class MainWindow(QMainWindow):
             parent=self,
         )
 
-        # Подключаем обновление Dashboard.
+        # Подключаем обновление Dashboard
         self._monitoring_controller.snapshot_received.connect(
             self._dashboard_page.update_snapshot
         )
 
-        # Подключаем обновление CPU.
+        # Подключаем обновление CPU
         self._monitoring_controller.snapshot_received.connect(
             self._cpu_page.update_snapshot
         )
 
-        # Подключаем обновление RAM.
+        # Подключаем обновление GPU
+        self._monitoring_controller.snapshot_received.connect(
+            self._gpu_page.update_snapshot
+        )
+
+        # Подключаем обновление RAM
         self._monitoring_controller.snapshot_received.connect(
             self._ram_page.update_snapshot
+        )
+        # Подключаем обновление дисков
+        self._monitoring_controller.snapshot_received.connect(
+            self._disk_page.update_snapshot
         )
 
         self._monitoring_controller.error_occurred.connect(
             self._handle_monitoring_error
         )
+
         self._monitoring_controller.monitoring_stopped.connect(
             self._on_monitoring_stopped
         )
@@ -103,7 +119,7 @@ class MainWindow(QMainWindow):
         self._switch_page("dashboard")
 
     def _create_sidebar(self) -> QWidget:
-        """Создаёт боковую панель навигации."""
+        """Создаёт боковую панель навигации"""
 
         sidebar = QWidget()
         sidebar.setObjectName("Sidebar")
@@ -158,7 +174,7 @@ class MainWindow(QMainWindow):
         return sidebar
 
     def _create_content_area(self) -> QWidget:
-        """Создаёт центральную область главного окна."""
+        """Создаёт центральную область главного окна"""
 
         content = QWidget()
         content.setObjectName("ContentArea")
@@ -188,7 +204,7 @@ class MainWindow(QMainWindow):
         return content
 
     def _create_pages(self) -> None:
-        """Создаёт страницы приложения."""
+        """Создаёт страницы приложения"""
 
         for page_key, page_name in self._page_names.items():
             page: QWidget
@@ -201,22 +217,34 @@ class MainWindow(QMainWindow):
                 self._cpu_page = CPUPage()
                 page = self._cpu_page
 
+            elif page_key == "gpu":
+                self._gpu_page = GPUPage()
+                page = self._gpu_page
+
             elif page_key == "ram":
                 self._ram_page = RAMPage()
                 page = self._ram_page
+
+            elif page_key == "disks":
+                self._disk_page = DiskPage()
+                page = self._disk_page
 
             else:
                 page = QWidget()
 
                 page_layout = QVBoxLayout(page)
-                page_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                page_layout.setAlignment(
+                    Qt.AlignmentFlag.AlignCenter
+                )
 
                 placeholder = QLabel(
                     f"{page_name}\n\n"
-                    "This page is under development."
+                    "This page is under development"
                 )
                 placeholder.setObjectName("SecondaryText")
-                placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                placeholder.setAlignment(
+                    Qt.AlignmentFlag.AlignCenter
+                )
                 placeholder.setStyleSheet("font-size: 13pt;")
 
                 page_layout.addWidget(placeholder)
@@ -225,13 +253,14 @@ class MainWindow(QMainWindow):
             self._stacked_widget.addWidget(page)
 
     def _switch_page(self, page_key: str) -> None:
-        """Переключает текущую страницу."""
+        """Переключает текущую страницу"""
 
         page = self._pages[page_key]
         self._stacked_widget.setCurrentWidget(page)
 
         page_name = self._page_names[page_key]
         self._page_title.setText(page_name)
+
         self._page_subtitle.setText(
             "System overview"
             if page_key == "dashboard"
@@ -246,14 +275,14 @@ class MainWindow(QMainWindow):
             button.style().polish(button)
 
     def _handle_monitoring_error(self, message: str) -> None:
-        """Отображает ошибку мониторинга."""
+        """Отображает ошибку мониторинга"""
 
         self._page_subtitle.setText(
             f"Monitoring error: {message}"
         )
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        """Асинхронно завершает приложение."""
+        """Асинхронно завершает приложение"""
 
         if self._is_closing:
             event.accept()
@@ -265,13 +294,13 @@ class MainWindow(QMainWindow):
         self.setEnabled(False)
         self._page_subtitle.setText("Stopping monitoring...")
 
-        # Страховочный таймер на случай зависания коллектора.
+        # Страховочный таймер на случай зависания коллектора
         QTimer.singleShot(3000, self._force_close)
 
         self._monitoring_controller.stop()
 
     def _on_monitoring_stopped(self) -> None:
-        """Закрывает окно после завершения рабочего потока."""
+        """Закрывает окно после завершения рабочего потока"""
 
         if not self._is_closing:
             return
@@ -279,7 +308,7 @@ class MainWindow(QMainWindow):
         self.close()
 
     def _force_close(self) -> None:
-        """Принудительно закрывает окно, если остановка затянулась."""
+        """Принудительно закрывает окно, если остановка затянулась"""
 
         if self._is_closing:
             self.close()
