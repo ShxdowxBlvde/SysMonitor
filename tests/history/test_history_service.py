@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
+from repositories.history_repository import HistoryRepository
 from sysmonitor.core.models import (
     CPUInfo,
     CPUStaticInfo,
@@ -14,7 +15,6 @@ from sysmonitor.core.models import (
     SystemSnapshot,
 )
 from sysmonitor.database.database import create_database
-from repositories.history_repository import HistoryRepository
 from sysmonitor.services.history_service import HistoryService
 
 
@@ -44,7 +44,7 @@ def create_snapshot(
     ram_total: int = 16000,
     gpu: GPUInfo | None = None,
 ) -> SystemSnapshot:
-    """Создаёт тестовый снимок системы."""
+    """Создаёт тестовый снимок системы"""
 
     return SystemSnapshot(
         timestamp=timestamp,
@@ -87,7 +87,7 @@ def create_snapshot(
 
 
 def test_save_snapshot(history_service):
-    """Проверяет сохранение снимка системы."""
+    """Проверяет сохранение снимка системы"""
 
     timestamp = datetime.now()
 
@@ -121,7 +121,7 @@ def test_save_snapshot(history_service):
 
 
 def test_save_snapshot_without_gpu(history_service):
-    """Проверяет сохранение снимка без доступной видеокарты."""
+    """Проверяет сохранение снимка без доступной видеокарты"""
 
     snapshot = create_snapshot(datetime.now())
 
@@ -136,7 +136,7 @@ def test_save_snapshot_without_gpu(history_service):
 
 
 def test_get_history_order(history_service):
-    """Проверяет хронологический порядок записей."""
+    """Проверяет хронологический порядок записей"""
 
     now = datetime.now()
 
@@ -153,7 +153,7 @@ def test_get_history_order(history_service):
 
 
 def test_get_history_with_limit(history_service):
-    """Проверяет ограничение количества записей."""
+    """Проверяет ограничение количества записей"""
 
     now = datetime.now()
 
@@ -170,7 +170,7 @@ def test_get_history_with_limit(history_service):
 
 
 def test_get_history_by_period(history_service):
-    """Проверяет фильтрацию истории по времени."""
+    """Проверяет фильтрацию истории по времени"""
 
     now = datetime.now()
 
@@ -188,7 +188,7 @@ def test_get_history_by_period(history_service):
 
 
 def test_get_statistics(history_service):
-    """Проверяет расчёт статистики."""
+    """Проверяет расчёт статистики"""
 
     now = datetime.now()
 
@@ -229,7 +229,7 @@ def test_get_statistics(history_service):
 
 
 def test_statistics_without_gpu(history_service):
-    """Проверяет статистику, когда GPU недоступна."""
+    """Проверяет статистику, когда GPU недоступна"""
 
     history_service.save_snapshot(
         create_snapshot(datetime.now())
@@ -243,7 +243,7 @@ def test_statistics_without_gpu(history_service):
 
 
 def test_statistics_without_records(history_service):
-    """Проверяет результат при пустой истории."""
+    """Проверяет результат при пустой истории"""
 
     statistics = history_service.get_statistics()
 
@@ -253,7 +253,7 @@ def test_statistics_without_records(history_service):
 
 
 def test_delete_before(history_service):
-    """Проверяет удаление старых записей."""
+    """Проверяет удаление старых записей"""
 
     now = datetime.now()
 
@@ -274,7 +274,7 @@ def test_delete_before(history_service):
 
 
 def test_get_history_with_zero_limit(history_service):
-    """Проверяет обработку нулевого лимита."""
+    """Проверяет обработку нулевого лимита"""
 
     history_service.save_snapshot(
         create_snapshot(datetime.now())

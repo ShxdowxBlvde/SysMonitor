@@ -1,16 +1,16 @@
 import os
 from datetime import datetime
-from PySide6.QtCore import Qt
+
 import pytest
+from PySide6.QtCore import Qt
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication
 
 from sysmonitor.core.models import (
     CPUInfo,
     CPUStaticInfo,
-    DiskInfo,
     RAMInfo,
     RAMModuleInfo,
     RAMStaticInfo,

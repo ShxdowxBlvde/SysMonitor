@@ -1,18 +1,16 @@
 
 import time
 from datetime import datetime
-
 from statistics import fmean
 
+from PySide6.QtCore import QObject, Signal, Slot
+
+from sysmonitor.core.models import SystemSnapshot
 from sysmonitor.services.history_service import (
     HistoryService,
     HistoryStatistics,
     MetricStatistics,
 )
-from PySide6.QtCore import QObject, Signal, Slot
-
-from sysmonitor.core.models import SystemSnapshot
-from sysmonitor.services.history_service import HistoryService
 
 
 class HistoryWorker(QObject):

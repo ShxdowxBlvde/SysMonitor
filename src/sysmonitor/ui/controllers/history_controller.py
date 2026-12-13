@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
@@ -74,7 +73,7 @@ class HistoryController(QObject):
         worker.history_loaded.connect(self.history_loaded)
         worker.history_cleared.connect(self.history_cleared)
 
-        worker.finished.connect(thread.quit)
+        worker.finished.connect(thread.quit, Qt.ConnectionType.DirectConnection)
         thread.finished.connect(self._on_thread_finished)
 
         self._thread = thread
@@ -125,6 +124,20 @@ class HistoryController(QObject):
         if thread.isRunning():
             self.stop_requested.emit()
         else:
+            self._on_thread_finished()
+
+    def shutdown(self, timeout: int = 3000) -> None:
+        """Ждёт полного завершения фонового потока при закрытии приложения"""
+
+        thread = self._thread
+        if thread is None:
+            return
+
+        self.stop()
+        if thread.isRunning():
+            thread.wait(timeout)
+
+        if self._thread is not None:
             self._on_thread_finished()
 
     def _on_thread_finished(self) -> None:

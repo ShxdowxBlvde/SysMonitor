@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from statistics import fmean
 
+from repositories.history_repository import HistoryRepository
 from sysmonitor.core.models import SystemSnapshot
 from sysmonitor.database.models import SystemSnapshotRecord
-from repositories.history_repository import HistoryRepository
 
 
 @dataclass(frozen=True)

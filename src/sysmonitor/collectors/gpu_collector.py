@@ -1,8 +1,9 @@
+from typing import Any
+
 import pynvml as nvml
 
 from sysmonitor.core.exceptions import GPUUnavailableError
 from sysmonitor.core.models import GPUInfo
-from typing import Any
 
 
 class GPUCollector:

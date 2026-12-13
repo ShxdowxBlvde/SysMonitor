@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QApplication, QLabel
 from sysmonitor.core.models import GPUInfo
 from sysmonitor.ui.pages.gpu_page import GPUPage
 
-
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 

@@ -3,7 +3,7 @@ import os
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtWidgets import QApplication, QLabel, QProgressBar
+from PySide6.QtWidgets import QApplication, QLabel
 
 from sysmonitor.core.models import DiskInfo
 from sysmonitor.ui.pages.disk_page import DiskPage

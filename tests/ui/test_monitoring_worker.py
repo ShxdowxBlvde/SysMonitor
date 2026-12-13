@@ -2,8 +2,8 @@
 from unittest.mock import Mock
 
 import pytest
-from PySide6.QtTest import QSignalSpy
 from PySide6.QtCore import QCoreApplication
+from PySide6.QtTest import QSignalSpy
 
 from sysmonitor.services.monitoring_service import MonitoringService
 from sysmonitor.ui.workers.monitoring_worker import MonitoringWorker

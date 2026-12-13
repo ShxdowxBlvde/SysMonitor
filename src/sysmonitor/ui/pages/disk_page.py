@@ -3,12 +3,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
+    QHBoxLayout,
     QLabel,
     QProgressBar,
     QScrollArea,
     QSizePolicy,
     QVBoxLayout,
-    QHBoxLayout,
     QWidget,
 )
 

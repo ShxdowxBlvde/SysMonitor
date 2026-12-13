@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 
 import pyqtgraph as pg
-
+from pyqtgraph.graphicsItems.DateAxisItem import DateAxisItem
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from pyqtgraph.graphicsItems.DateAxisItem import DateAxisItem
 
 from sysmonitor.services.history_service import HistoryStatistics
 from sysmonitor.ui.styles import COLORS

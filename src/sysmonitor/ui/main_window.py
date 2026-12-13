@@ -13,16 +13,15 @@ from PySide6.QtWidgets import (
 
 from sysmonitor.services.history_service import HistoryService
 from sysmonitor.services.monitoring_service import MonitoringService
-from sysmonitor.ui.pages.history_page import HistoryPage
 from sysmonitor.ui.controllers.history_controller import HistoryController
 from sysmonitor.ui.controllers.monitoring_controller import (
     MonitoringController,
 )
-
 from sysmonitor.ui.pages.cpu_page import CPUPage
 from sysmonitor.ui.pages.dashboard_page import DashboardPage
 from sysmonitor.ui.pages.disk_page import DiskPage
 from sysmonitor.ui.pages.gpu_page import GPUPage
+from sysmonitor.ui.pages.history_page import HistoryPage
 from sysmonitor.ui.pages.ram_page import RAMPage
 
 
