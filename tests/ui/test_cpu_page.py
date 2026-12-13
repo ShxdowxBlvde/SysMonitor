@@ -14,7 +14,6 @@ from sysmonitor.core.models import (
 )
 from sysmonitor.ui.pages.cpu_page import CPUPage
 
-
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 

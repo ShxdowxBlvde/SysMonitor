@@ -1,32 +1,38 @@
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
+    QHBoxLayout,
     QLabel,
     QMainWindow,
     QPushButton,
     QStackedWidget,
-    QHBoxLayout,
     QVBoxLayout,
     QWidget,
 )
 
+from sysmonitor.services.history_service import HistoryService
 from sysmonitor.services.monitoring_service import MonitoringService
+from sysmonitor.ui.controllers.history_controller import HistoryController
 from sysmonitor.ui.controllers.monitoring_controller import (
     MonitoringController,
 )
-
 from sysmonitor.ui.pages.cpu_page import CPUPage
 from sysmonitor.ui.pages.dashboard_page import DashboardPage
-from sysmonitor.ui.pages.gpu_page import GPUPage
-from sysmonitor.ui.pages.ram_page import RAMPage
 from sysmonitor.ui.pages.disk_page import DiskPage
+from sysmonitor.ui.pages.gpu_page import GPUPage
+from sysmonitor.ui.pages.history_page import HistoryPage
+from sysmonitor.ui.pages.ram_page import RAMPage
 
 
 class MainWindow(QMainWindow):
     """Главное окно приложения SysMonitor"""
 
-    def __init__(self, monitoring_service: MonitoringService) -> None:
+    def __init__(
+        self,
+        monitoring_service: MonitoringService,
+        history_service: HistoryService,
+    ) -> None:
         super().__init__()
 
         self.setWindowTitle("SysMonitor")
@@ -43,6 +49,7 @@ class MainWindow(QMainWindow):
         self._gpu_page: GPUPage
         self._ram_page: RAMPage
         self._disk_page: DiskPage
+        self._history_page: HistoryPage
 
         self._stacked_widget: QStackedWidget
         self._page_title: QLabel
@@ -60,33 +67,73 @@ class MainWindow(QMainWindow):
 
         self._setup_ui()
 
+        # Контроллер истории
+        self._history_controller = HistoryController(
+            history_service=history_service,
+            save_interval=5000,
+            parent=self,
+        )
+
+        self._history_controller.error_occurred.connect(
+            self._handle_history_error
+        )
+
+        self._history_controller.history_stopped.connect(
+            self._on_history_stopped
+        )
+                # Запросы страницы History
+        self._history_page.history_requested.connect(
+            self._history_controller.load_history
+        )
+
+        self._history_page.clear_requested.connect(
+            self._history_controller.clear_history
+        )
+
+        # Результаты запросов
+        self._history_controller.history_loaded.connect(
+            self._history_page.set_history_data
+        )
+
+        self._history_controller.history_cleared.connect(
+            self._history_page.set_clear_result
+        )
+
+        # Контроллер мониторинга
         self._monitoring_controller = MonitoringController(
             interval=1000,
             parent=self,
         )
 
-        # Подключаем обновление Dashboard
+        # Обновление Dashboard
         self._monitoring_controller.snapshot_received.connect(
             self._dashboard_page.update_snapshot
         )
 
-        # Подключаем обновление CPU
+        # Обновление CPU
         self._monitoring_controller.snapshot_received.connect(
             self._cpu_page.update_snapshot
         )
 
-        # Подключаем обновление GPU
+        # Обновление GPU
         self._monitoring_controller.snapshot_received.connect(
             self._gpu_page.update_snapshot
         )
 
-        # Подключаем обновление RAM
+        # Обновление RAM
         self._monitoring_controller.snapshot_received.connect(
             self._ram_page.update_snapshot
         )
-        # Подключаем обновление дисков
+
+        # Обновление дисков
         self._monitoring_controller.snapshot_received.connect(
             self._disk_page.update_snapshot
+        )
+
+        # Передача снимков в отдельный поток истории
+        self._monitoring_controller.snapshot_received.connect(
+            self._history_controller.save_snapshot,
+            Qt.ConnectionType.QueuedConnection,
         )
 
         self._monitoring_controller.error_occurred.connect(
@@ -97,10 +144,14 @@ class MainWindow(QMainWindow):
             self._on_monitoring_stopped
         )
 
+        # Сначала запускаем поток истории
+        self._history_controller.start()
+
+        # Затем запускаем сбор системных показателей
         self._monitoring_controller.start(monitoring_service)
 
     def _setup_ui(self) -> None:
-        """Создаёт основную структуру главного окна."""
+        """Создаёт основную структуру главного окна"""
 
         central_widget = QWidget()
         central_widget.setObjectName("MainContainer")
@@ -229,6 +280,10 @@ class MainWindow(QMainWindow):
                 self._disk_page = DiskPage()
                 page = self._disk_page
 
+            elif page_key == "history":
+                self._history_page = HistoryPage()
+                page = self._history_page
+
             else:
                 page = QWidget()
 
@@ -267,6 +322,11 @@ class MainWindow(QMainWindow):
             else f"{page_name} monitoring"
         )
 
+        # Загружаем историю при открытии соответствующей страницы
+        if page_key == "history":
+            self._history_page.request_refresh()
+
+        # Обновляем состояние кнопок навигации
         for key, button in self._navigation_buttons.items():
             is_active = key == page_key
             button.setProperty("active", is_active)
@@ -275,14 +335,23 @@ class MainWindow(QMainWindow):
             button.style().polish(button)
 
     def _handle_monitoring_error(self, message: str) -> None:
-        """Отображает ошибку мониторинга"""
+        """Обрабатывает ошибки мониторинга"""
 
         self._page_subtitle.setText(
             f"Monitoring error: {message}"
         )
 
+    def _handle_history_error(self, message: str) -> None:
+        """Обрабатывает ошибки истории"""
+
+        self._history_page.set_error(message)
+
+        self._page_subtitle.setText(
+            f"History error: {message}"
+        )
+
     def closeEvent(self, event: QCloseEvent) -> None:
-        """Асинхронно завершает приложение"""
+        """Последовательно завершает фоновые потоки"""
 
         if self._is_closing:
             event.accept()
@@ -294,21 +363,22 @@ class MainWindow(QMainWindow):
         self.setEnabled(False)
         self._page_subtitle.setText("Stopping monitoring...")
 
-        # Страховочный таймер на случай зависания коллектора
-        QTimer.singleShot(3000, self._force_close)
-
         self._monitoring_controller.stop()
 
     def _on_monitoring_stopped(self) -> None:
-        """Закрывает окно после завершения рабочего потока"""
+        """Запускает остановку истории после завершения мониторинга"""
 
         if not self._is_closing:
             return
 
-        self.close()
+        self._page_subtitle.setText(
+            "Stopping history storage..."
+        )
 
-    def _force_close(self) -> None:
-        """Принудительно закрывает окно, если остановка затянулась"""
+        self._history_controller.stop()
+
+    def _on_history_stopped(self) -> None:
+        """Закрывает окно после завершения обоих потоков"""
 
         if self._is_closing:
             self.close()
