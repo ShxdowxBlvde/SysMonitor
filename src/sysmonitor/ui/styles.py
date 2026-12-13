@@ -261,4 +261,54 @@ def get_stylesheet() -> str:
         font-weight: 600;
     }}
 
+    
+        /* =================================
+       History controls
+    ================================= */
+
+    QComboBox {{
+        background-color: #141A21;
+        color: #F1F5F9;
+        border: 1px solid #2A3542;
+        border-radius: 6px;
+        padding: 8px 12px;
+        min-width: 110px;
+    }}
+
+    QComboBox:hover {{
+        border-color: #3B4A5C;
+    }}
+
+    QComboBox::drop-down {{
+        border: none;
+        width: 24px;
+    }}
+
+    QComboBox QAbstractItemView {{
+        background-color: #141A21;
+        color: #F1F5F9;
+        selection-background-color: #193A2B;
+        selection-color: #35D07F;
+        border: 1px solid #2A3542;
+    }}
+
+    QPushButton#DangerButton {{
+        background-color: #2A171A;
+        color: #F06464;
+        border: 1px solid #633039;
+        border-radius: 6px;
+        padding: 9px 14px;
+        font-weight: bold;
+    }}
+
+    QPushButton#DangerButton:hover {{
+        background-color: #3A1D22;
+        border-color: #F06464;
+    }}
+
+    QPushButton#DangerButton:disabled {{
+        color: #8D9AA9;
+        background-color: #141A21;
+        border-color: #2A3542;
+    }}
     """
